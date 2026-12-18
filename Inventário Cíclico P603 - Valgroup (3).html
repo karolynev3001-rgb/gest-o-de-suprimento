@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventário Cíclico P603 - Valgroup</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root{
+      --vg-green:#148b46; --vg-green-dark:#0e6332; --vg-green-light:#eaf6ee;
+      --vg-navy:#0f2b48; --vg-dark:#0f172a;
+      --seg-pead:#002d5b; --seg-pelbd:#1b528a; --seg-composto:#15803d; --seg-rec:#167a4a; --seg-outros:#64748b;
+      --ok:#148b46; --warn:#d97706; --crit:#dc2626;
+      --age1:#ca8a04; --age2:#ea580c; --age3:#dc2626;
+      --bg-body:#f4f6f9; --bg-card:#fff; --bg-soft:#f8fafc;
+      --text-main:#1e293b; --text-muted:#64748b; --border:#cbd5e1; --border-soft:#e2e8f0;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+    html{scroll-behavior:smooth;scroll-padding-top:84px}
+    body{background:var(--bg-body);color:var(--text-main);line-height:1.35;padding:12px 20px 60px;font-size:12px}
+    .num{font-variant-numeric:tabular-nums}
+    .text-right{text-align:right}.text-center{text-align:center}
+    .muted{color:var(--text-muted)}
+
+    /* ===== BANNER ===== */
+    .hero{background:linear-gradient(135deg,#148b46 0%,#0e6332 100%);color:#fff;border-radius:10px;padding:18px 24px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;box-shadow:0 4px 12px rgba(20,139,70,.18)}
+    .hero-title{min-width:0}
+    .eyebrow{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;opacity:.9;margin-bottom:4px}
+    .hero h1{font-size:26px;font-weight:900;letter-spacing:-.5px;line-height:1.1}
+    .hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    .hero-chip{padding:7px 12px;border-radius:7px;font-size:12px;font-weight:700;line-height:1.4;border:1px solid rgba(255,255,255,.28)}
+    .hero-date{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;color:var(--vg-green-dark);border-color:#fff}
+    .hero-date input{border:1px solid #bbd9c6;border-radius:5px;padding:3px 6px;font-size:12px;font-weight:700;color:var(--vg-navy);background:#fff}
+    .hero-date input:focus{outline:2px solid #86efac}
+    .hero-date small{font-size:10px;font-weight:600;color:var(--text-muted)}
+    .hero-date.pending{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+    .source-box{background:rgba(255,255,255,.15);padding:10px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.3);display:flex;flex-direction:column;gap:6px;min-width:260px}
+    .source-box h3{font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+    .source-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .source-upload{background:#fff;color:var(--vg-green-dark);padding:6px 12px;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer}
+    .source-upload:hover{background:#f0fdf4}
+    .source-refresh{background:rgba(255,255,255,.25);color:#fff;border:1px solid rgba(255,255,255,.4);padding:6px 10px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer}
+    .source-refresh:hover{background:rgba(255,255,255,.35)}
+    .source-status{font-size:10.5px;opacity:.95}
+    .publish-btn{background:#facc15;color:#422006;border:0;padding:8px 12px;border-radius:6px;font-size:12px;font-weight:900;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+    .publish-btn:hover{background:#fde047}
+    .publish-btn:disabled{background:rgba(255,255,255,.3);color:#fff;cursor:default;box-shadow:none}
+    .publish-state{font-size:10.5px;font-weight:700}
+    .publish-state.pending{color:#fde68a}
+    .auto-label{font-size:10.5px;display:flex;align-items:center;gap:4px;cursor:pointer}
+
+    /* ===== MENU FIXO (uma linha, rolagem lateral no celular) ===== */
+    .sticky-nav{position:sticky;top:0;z-index:1000;display:flex;align-items:center;gap:6px;padding:8px 12px;margin-bottom:12px;background:#fff;border:1px solid #d7e3ef;border-bottom:3px solid var(--vg-green);border-radius:9px;box-shadow:0 6px 16px #0f2b4814;overflow-x:auto;white-space:nowrap;scrollbar-width:thin}
+    .sticky-nav a{flex:none;display:inline-flex;align-items:center;min-height:30px;padding:4px 10px;text-decoration:none;color:var(--vg-navy);font-size:11.5px;font-weight:700;border:1px solid var(--border-soft);border-radius:18px;background:var(--bg-soft)}
+    .sticky-nav a:hover,.sticky-nav a:focus-visible{background:var(--vg-green-light);border-color:var(--vg-green);color:var(--vg-green-dark)}
+    .sticky-nav .nav-home{gap:10px;padding:2px 12px 2px 6px;border:0;background:none}
+    .sticky-nav .nav-home img{display:block;width:108px;height:38px;object-fit:contain}
+    .sticky-nav .nav-credit{flex:none;margin-left:auto;padding:6px 10px;color:#fff;background:#06462b;border-radius:7px;font-weight:700;font-size:11px;white-space:nowrap}
+    .sticky-nav .hist-nav{background:#e8f5eb;border-color:#b4dfc2;color:#075330}
+
+    /* ===== INDICADORES ===== */
+    .kpis-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-bottom:14px}
+    .kpi-card{background:var(--bg-card);border-radius:8px;padding:10px 14px;border:1px solid var(--border);border-left:4px solid var(--vg-green);min-width:0}
+    .kpi-card.navy{border-left-color:var(--vg-navy)}
+    .kpi-card small{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--text-muted);display:block;margin-bottom:2px}
+    .kpi-card .value{font-size:19px;font-weight:800;line-height:1.15;overflow-wrap:anywhere}
+    .kpi-card .subtext{font-size:10.5px;color:var(--text-muted);margin-top:2px}
+    .kpi-card[hidden]{display:none!important}
+    .lvl-ok{color:var(--ok)!important}.lvl-warn{color:var(--warn)!important}.lvl-crit{color:var(--crit)!important}
+    .kpi-card.border-ok{border-left-color:var(--ok)}.kpi-card.border-warn{border-left-color:var(--warn)}.kpi-card.border-crit{border-left-color:var(--crit)}
+
+    /* ===== CARTÕES ===== */
+    .main-grid{display:flex;flex-direction:column;gap:14px}
+    .row-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+    .row-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);gap:14px;align-items:stretch}
+    .seg-summary{margin:4px 0 10px;border:1px solid var(--border-soft);border-radius:6px;overflow:hidden}
+    .sub-title{font-size:10.5px;font-weight:800;color:var(--vg-navy);text-transform:uppercase;letter-spacing:.3px;margin-bottom:8px}
+    .seg-summary .sub-title{padding:8px 10px 0;margin-bottom:4px}
+    .card{background:var(--bg-card);border-radius:8px;border:1px solid var(--border);overflow:hidden;min-width:0;display:flex;flex-direction:column}
+    .card-header{padding:10px 16px;background:var(--bg-soft);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .card-header h3{font-size:12.5px;font-weight:800;color:var(--vg-navy);text-transform:uppercase;letter-spacing:.3px}
+    .card-header .muted{font-size:10.5px;font-weight:600}
+    .card-body{padding:14px;flex:1;min-width:0}
+    .badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700;white-space:nowrap}
+
+    /* ===== ESTOQUE CHÃO ===== */
+    .chao-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;align-items:start;margin-bottom:10px}
+    .chao-stack{display:flex;flex-direction:column;gap:10px;min-width:0}
+    .chao-col{min-width:0;border:1px solid var(--border);border-top:3px solid var(--seg);border-radius:6px;overflow:hidden;background:#fff}
+    .col-header-bar{padding:6px 10px;font-weight:800;font-size:11px;display:flex;justify-content:space-between;gap:6px;color:#fff;background:var(--seg)}
+    .mat-table{width:100%;border-collapse:collapse;font-size:10.5px;table-layout:fixed}
+    .mat-table th{background:#f1f5f9;color:var(--vg-navy);padding:4px 8px;font-weight:700;font-size:10px;border-bottom:1px solid var(--border-soft);text-align:left}
+    .mat-table th:last-child{width:84px;text-align:right}
+    .mat-table th:first-child{width:62px}
+    .mat-table td.code{font-size:10px;font-weight:700;color:var(--vg-navy);white-space:nowrap}
+    .mat-table td{padding:4px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+    .mat-table td:last-child{text-align:right;white-space:nowrap;font-weight:700}
+    .mat-name{font-weight:600;overflow-wrap:anywhere;line-height:1.25}
+    .mat-code{font-size:9.5px;color:var(--text-muted);font-weight:500;white-space:nowrap}
+    .mat-tag{font-size:9px;font-weight:700;color:var(--text-muted)}
+    .mat-bar{height:3px;background:#eef2f6;border-radius:2px;margin-top:3px;overflow:hidden}
+    .mat-bar i{display:block;height:100%;background:var(--seg);opacity:.75}
+    .mat-table tr:hover td{background:var(--bg-soft)}
+    .chao-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;margin-top:2px}
+    .bar-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 12px;font-weight:800;font-size:11px;border-radius:5px}
+    .bar-row small{display:block;font-size:9.5px;font-weight:600;opacity:.8}
+    .bar-mogno{background:var(--vg-green-light);border:1px solid #bbf7d0;color:var(--vg-green-dark)}
+    .bar-geral{background:var(--vg-dark);color:#fff;border-left:4px solid var(--vg-green)}
+
+    /* ===== OCUPAÇÃO MOGNO ===== */
+    .cap-body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px 18px 18px}
+    .donut-wrap{position:relative;width:min(270px,100%);aspect-ratio:1;flex:none}
+    .donut-wrap svg{width:100%;height:100%;transform:rotate(-90deg)}
+    .donut-wrap circle{fill:none}
+    .donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+    .occ-pct{font-size:40px;font-weight:900;line-height:1;letter-spacing:-.5px}
+    .donut-center span{font-size:12px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+    .cap-legend{width:100%;text-align:center}
+    .cap-item{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding:8px 0;font-size:14px}
+    .cap-item small{display:block;width:100%;font-size:11px;color:var(--text-muted);margin-top:-2px}
+    .cap-item .dot{width:14px;height:14px;border-radius:3px;flex:none;margin-right:2px}
+    .cap-item b{font-size:19px;font-weight:800}
+    .cap-item.total{border-top:1px solid #d7e3ef;margin-top:6px}
+    .occ-note{margin-top:14px;padding:8px 10px;border-radius:6px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:11px;font-weight:600}
+
+    /* ===== TABELAS ===== */
+    .table-wrap{width:100%;max-height:340px;overflow:auto}
+    #top-3meses .table-wrap{max-height:460px}
+    table.compact-table{width:100%;border-collapse:collapse;font-size:11px;text-align:left}
+    .compact-table th{background:var(--bg-soft);color:var(--vg-navy);padding:7px 10px;font-weight:700;position:sticky;top:0;z-index:2;border-bottom:2px solid var(--border);white-space:nowrap}
+    .compact-table td{padding:6px 10px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+    .compact-table tbody tr:hover td{background:var(--bg-soft)}
+    .compact-table tr.total-row td{background:#f1f5f9;font-weight:800}
+    .seg-dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+    .share{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+    .share .track{width:60px;height:6px;background:#e2e8f0;border-radius:3px;overflow:hidden}
+    .share .track i{display:block;height:100%}
+
+    /* ===== TOP > 3 MESES ===== */
+    .top3m-banner{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#fff7ed 0%,#ffedd5 100%);border:1px solid #fed7aa;border-left:4px solid #ea580c;border-radius:6px;padding:8px 12px;margin-bottom:10px;flex-wrap:wrap;gap:6px}
+    .top3m-banner .info-text{font-size:11px;color:#9a3412;font-weight:700}
+    .stat-pill{background:#fff;padding:4px 10px;border-radius:4px;font-size:11.5px;font-weight:800;color:#c2410c}
+    .age-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:10px;color:var(--text-muted);margin-bottom:8px}
+    .age-legend span{display:inline-flex;align-items:center;gap:4px}
+    .age-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+    .age{color:#fff}.age-1{background:var(--age1)}.age-2{background:var(--age2)}.age-3{background:var(--age3)}
+    .mat-desc{color:var(--text-muted);font-size:10px;display:block}
+
+    /* ===== GIRO ===== */
+    .giro-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:8px;margin-bottom:10px}
+    .giro-chip{border:1px solid var(--border-soft);border-left:4px solid var(--g);border-radius:6px;padding:8px 10px;background:#fff;cursor:pointer;text-align:left;font:inherit;color:inherit}
+    .giro-chip:hover{background:var(--bg-soft)}
+    .giro-chip.active{background:var(--bg-soft);box-shadow:inset 0 0 0 2px var(--g)}
+    .giro-chip small{display:block;font-size:9.5px;font-weight:800;text-transform:uppercase;color:var(--text-muted)}
+    .giro-chip b{display:block;font-size:16px}
+    .giro-chip span{font-size:10.5px;color:var(--text-muted)}
+    .giro-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:800;color:#fff;background:var(--g);white-space:nowrap}
+    .giro-empty{padding:18px;border:1px dashed var(--border);border-radius:6px;color:var(--text-muted);line-height:1.5;background:var(--bg-soft)}
+    .giro-empty code{background:#fff;padding:1px 5px;border-radius:3px;border:1px solid var(--border-soft)}
+
+    /* ===== COMPARTILHAR / MODO VISUALIZAÇÃO / DIÁLOGOS ===== */
+    .hero-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+    .hero-share{padding:7px 14px;border-radius:7px;border:1px solid #fff;background:#fff;color:var(--vg-green-dark);font-weight:800;font-size:12px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+    .hero-share:hover{background:#f0fdf4}
+    @media(max-width:650px){.hero-side{align-items:stretch;width:100%}}
+    .view-badge{display:none;margin-top:10px;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);font-size:11.5px;font-weight:700;width:fit-content}
+    body.view-only .view-badge{display:block}
+    body.view-only .edit-only,body.view-only [data-hist-delete]{display:none!important}
+    body.view-only .hero-date input{pointer-events:none;background:#f1f5f9}
+    body.db-mode .local-only{display:none!important}
+    .overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px}
+    .dialog{background:#fff;border-radius:10px;max-width:520px;width:100%;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+    .dialog h4{font-size:15px;color:var(--vg-navy);margin-bottom:8px}
+    .dialog p{font-size:12.5px;line-height:1.5;color:var(--text-main);margin-bottom:10px}
+    .dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+    .share-url{display:flex;gap:8px}
+    .share-url input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:var(--bg-soft)}
+    .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--vg-dark);color:#fff;padding:10px 16px;border-radius:8px;font-size:12.5px;font-weight:600;z-index:2100;box-shadow:0 8px 20px rgba(0,0,0,.25);max-width:90vw}
+
+    /* ===== ATUALIZAÇÃO AUTOMÁTICA (APP) ===== */
+    .auto-box{margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,.3);display:flex;flex-direction:column;gap:6px}
+    .auto-box input{width:100%;padding:5px 7px;border-radius:5px;border:1px solid rgba(255,255,255,.5);font-size:10.5px;color:var(--vg-navy)}
+    .auto-box .auto-state{font-size:10.5px;font-weight:700}
+    .auto-box .auto-state.err{color:#fde68a}
+    .source-upload.btn-auto{border:0}
+
+    /* ===== CANUDOS ===== */
+    .search{width:100%;max-width:320px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;margin-bottom:10px}
+    .search:focus{outline:2px solid var(--vg-green);outline-offset:0;border-color:var(--vg-green)}
+
+    /* ===== HISTÓRICO ===== */
+    #history-pane{margin-top:24px;scroll-margin-top:84px}
+    .hist-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+    .hist-head h2{color:var(--vg-navy);font-size:20px}
+    .hist-head p{margin-top:3px}
+    .hist-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .btn{padding:8px 12px;border:1px solid #bad6c4;background:#fff;color:#0b5130;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer}
+    .btn:hover{background:var(--vg-green-light)}
+    .btn-primary{background:#0d6336;color:#fff;border-color:#0d6336}.btn-primary:hover{background:#0b5530}
+    .btn-danger{color:var(--crit);border-color:#fecaca;background:#fff;font-weight:600}.btn-danger:hover{background:#fef2f2}
+    .hist-sep{width:1px;height:24px;background:var(--border);margin:0 2px}
+    .history-help{margin:0 0 12px;background:#fff8ec;border:1px solid #f5c67a;border-radius:8px;color:#75420a}
+    .history-help summary{cursor:pointer;padding:9px 14px;font-weight:700}
+    .history-help p{padding:0 14px 11px;line-height:1.5}
+    .hist-filters{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+    .hist-filters label{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--vg-navy);font-size:11.5px}
+    .hist-filters select{padding:6px 10px;border:1px solid var(--border);border-radius:6px;background:#fff;font-size:12px;color:var(--text-main)}
+    .history-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:9px;margin-bottom:12px}
+    .history-kpis .kpi-card .value{font-size:16px}
+    .history-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .history-layout>.wide{grid-column:1/-1}
+    .history-scroll{overflow:auto;max-height:350px}.history-scroll table{min-width:600px}
+    .hist-chart{display:flex;align-items:flex-end;gap:10px;overflow-x:auto;min-height:220px;padding:20px 10px 12px;border-bottom:1px solid #d4e0e7}
+    .hist-col{min-width:84px;width:84px;text-align:center;font-size:11px;color:#1c355e;flex:none}
+    .hist-col .hist-bar{margin:5px auto;width:46px;background:#17894d;border-radius:5px 5px 0 0;min-height:2px}
+    .hist-col small{font-weight:700;display:block}
+    .delta-pos{color:#b43b14;font-weight:800}.delta-neg{color:#148b46;font-weight:800}
+    .empty-state{background:#fff;border:1px dashed var(--border);border-radius:8px;padding:28px 20px;text-align:center;color:var(--text-muted)}
+    .empty-state b{display:block;color:var(--vg-navy);font-size:14px;margin-bottom:6px}
+    .empty-state .btn{margin-top:12px}
+    [hidden]{display:none!important}
+
+    /* ===== RESPONSIVO ===== */
+    @media(max-width:1100px){.row-2,.row-top{grid-template-columns:minmax(0,1fr)}}
+    @media(max-width:850px){.history-layout{grid-template-columns:1fr}.history-layout>.wide{grid-column:auto}}
+    @media(max-width:650px){
+      body{padding:10px 10px 50px}
+      .hero{padding:16px}
+      .hero h1{font-size:22px}
+      .source-box{min-width:0;width:100%}
+      .kpis-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .kpi-card .value{font-size:16px}
+      .sticky-nav .nav-home img{width:96px;height:36px}
+      .occ-legend{grid-template-columns:1fr}
+      .occ-pct{font-size:32px}
+      .donut-wrap{width:min(260px,100%)}
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BANNER -->
+  <section class="hero">
+    <div class="hero-title">
+      <div class="eyebrow">DASHBOARD LOGÍSTICO • CENTRO P603</div>
+      <h1>INVENTÁRIO CÍCLICO P603</h1>
+      <div class="hero-meta">
+        <label class="hero-chip hero-date pending" id="hero-date">📅 Data da posição
+          <input type="date" id="position-date" aria-label="Data da posição">
+          <small id="position-date-hint">informe a data</small>
+        </label>
+      </div>
+      <div class="view-badge">👁 Somente visualização — atualizado pela equipe de Logística</div>
+    </div>
+    <div class="hero-side">
+    <button type="button" class="hero-share" id="btn-share">🔗 Compartilhar link</button>
+    <div class="source-box edit-only">
+      <h3>📁 FONTE DE DADOS</h3>
+      <div class="source-actions">
+        <label class="source-upload" for="xlsx-file">📂 Carregar arquivo .xlsx</label>
+        <input id="xlsx-file" type="file" accept=".xlsx,.xls" hidden>
+        <button type="button" id="btn-update" class="source-refresh">↻ Atualizar agora</button>
+      </div>
+      <div class="source-status" id="file-status">Usando dados embutidos no arquivo</div>
+      <button type="button" class="publish-btn" id="btn-publish">📢 Publicar para todos</button>
+      <div class="publish-state" id="publish-state"></div>
+      <label class="auto-label"><input type="checkbox" id="auto-update" checked> Atualizar a cada 5 min</label>
+      <div class="auto-box" id="auto-box" hidden>
+        <h3>⚡ ATUALIZAÇÃO AUTOMÁTICA</h3>
+        <input type="text" id="auto-path" aria-label="Caminho da planilha MOGNO_P603" spellcheck="false">
+        <div class="source-actions">
+          <button type="button" class="source-upload btn-auto" id="auto-start">Ativar</button>
+          <button type="button" class="source-refresh" id="auto-now" hidden>↻ Ler agora</button>
+        </div>
+        <div class="auto-state" id="auto-state"></div>
+      </div>
+      <div class="auto-box" id="install-box" hidden>
+        <h3>⚡ ATUALIZAÇÃO AUTOMÁTICA</h3>
+        <div class="auto-state">Instale o painel como app para ele ler a MOGNO_P603 sozinho da pasta.</div>
+        <div class="source-actions"><button type="button" class="source-upload btn-auto" id="install-app">Instalar como app</button></div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <!-- MENU -->
+  <nav class="sticky-nav" aria-label="Navegação do painel">
+    <a href="#visao-geral" class="nav-home"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAAB4CAYAAABIFc8gAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAEcGlUWHRYTUw6Y29tLmFkb2JlLnhtcAAAAAAAPD94cGFja2V0IGJlZ2luPSfvu78nIGlkPSdXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQnPz4KPHg6eG1wbWV0YSB4bWxuczp4PSdhZG9iZTpuczptZXRhLyc+CjxyZGY6UkRGIHhtbG5zOnJkZj0naHR0cDovL3d3dy53My5vcmcvMTk5OS8wMi8yMi1yZGYtc3ludGF4LW5zIyc+CgogPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9JycKICB4bWxuczpBdHRyaWI9J2h0dHA6Ly9ucy5hdHRyaWJ1dGlvbi5jb20vYWRzLzEuMC8nPgogIDxBdHRyaWI6QWRzPgogICA8cmRmOlNlcT4KICAgIDxyZGY6bGkgcmRmOnBhcnNlVHlwZT0nUmVzb3VyY2UnPgogICAgIDxBdHRyaWI6Q3JlYXRlZD4yMDIyLTA3LTA3PC9BdHRyaWI6Q3JlYXRlZD4KICAgICA8QXR0cmliOkV4dElkPmIzODA3M2M2LTQzNGItNGU2NC1iMzgxLTRjZjYzY2JhODYxYzwvQXR0cmliOkV4dElkPgogICAgIDxBdHRyaWI6RmJJZD41MjUyNjU5MTQxNzk1ODA8L0F0dHJpYjpGYklkPgogICAgIDxBdHRyaWI6VG91Y2hUeXBlPjI8L0F0dHJpYjpUb3VjaFR5cGU+CiAgICA8L3JkZjpsaT4KICAgPC9yZGY6U2VxPgogIDwvQXR0cmliOkFkcz4KIDwvcmRmOkRlc2NyaXB0aW9uPgoKIDxyZGY6RGVzY3JpcHRpb24gcmRmOmFib3V0PScnCiAgeG1sbnM6ZGM9J2h0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvJz4KICA8ZGM6dGl0bGU+CiAgIDxyZGY6QWx0PgogICAgPHJkZjpsaSB4bWw6bGFuZz0neC1kZWZhdWx0Jz5sb2dvIHZhbGdyb3VwPC9yZGY6bGk+CiAgIDwvcmRmOkFsdD4KICA8L2RjOnRpdGxlPgogPC9yZGY6RGVzY3JpcHRpb24+CgogPHJkZjpEZXNjcmlwdGlvbiByZGY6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" alt="Valgroup"></a>
+    <a href="#visao-geral">Visão Geral</a>
+    <a href="#estoque-chao">Estoque Chão</a>
+    <a href="#capacidade-mogno">Capacidade Mogno</a>
+    <a href="#giro-mp">Giro MP</a>
+    <a href="#top-3meses">Top &gt; 3 Meses</a>
+    <a href="#canudos">Canudos</a>
+    <a href="#giro-canudos">Giro Canudos</a>
+    <span class="nav-credit">Criado por: Karolyne Vitória - Logística AM1 / AM7</span>
+  </nav>
+
+  <div id="dashboard-pane">
+    <!-- INDICADORES -->
+    <div class="kpis-grid" id="visao-geral">
+      <div class="kpi-card navy">
+        <small>Capacidade Mogno</small>
+        <div class="value num" id="kpi-cap">—</div>
+        <div class="subtext num" id="kpi-cap-sub"></div>
+      </div>
+      <div class="kpi-card">
+        <small>Alocado no Mogno</small>
+        <div class="value num" id="kpi-aloc">—</div>
+        <div class="subtext num" id="kpi-aloc-sub"></div>
+      </div>
+      <div class="kpi-card">
+        <small>Espaço Disponível</small>
+        <div class="value num" id="kpi-disp">—</div>
+        <div class="subtext num" id="kpi-disp-sub"></div>
+      </div>
+      <div class="kpi-card" id="kpi-ocup-card">
+        <small>% Ocupação Mogno</small>
+        <div class="value num" id="kpi-ocup">—</div>
+        <div class="subtext" id="kpi-ocup-sub"></div>
+      </div>
+      <div class="kpi-card navy" id="alencar-kpi">
+        <small>P601 Armz Alencar</small>
+        <div class="value num" id="kpi-alencar">—</div>
+        <div class="subtext num" id="kpi-alencar-sub"></div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="row-top">
+        <!-- ESTOQUE CHÃO MOGNO (colunas por material + resumo por segmento) -->
+        <div class="card" id="estoque-chao">
+          <div class="card-header">
+            <h3>ESTOQUE CHÃO — MOGNO (KG)</h3>
+            <span class="muted" id="chao-sub">Agrupado por segmento • maior saldo primeiro</span>
+          </div>
+          <div class="card-body">
+            <div class="chao-cols" id="chao-cols"></div>
+            <div class="seg-summary" id="segmentos">
+              <div class="sub-title">Resumo por segmento</div>
+              <table class="compact-table" id="tbl-segmentos">
+                <thead><tr><th>Segmento</th><th class="text-right">Cargas</th><th class="text-right">TON</th><th class="text-right">KG</th><th class="text-right">% do total</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="chao-totals" id="chao-totals"></div>
+          </div>
+        </div>
+
+        <!-- CAPACIDADE MOGNO -->
+        <div class="card" id="capacidade-mogno">
+          <div class="card-header">
+            <h3>CAPACIDADE MOGNO</h3>
+            <span class="muted" style="color:var(--vg-green-dark)">Base Mogno P603</span>
+          </div>
+          <div class="card-body cap-body">
+            <div class="donut-wrap">
+              <svg viewBox="0 0 200 200" id="svg-donut" role="img" aria-label="Ocupação do Mogno"></svg>
+              <div class="donut-center">
+                <div class="occ-pct num" id="occ-pct">—</div>
+                <span>Ocupado</span>
+              </div>
+            </div>
+            <div class="cap-legend">
+              <div class="cap-item"><span class="dot" style="background:var(--vg-green)"></span>Alocado: <b class="num" id="leg-aloc" style="color:var(--vg-green-dark)">—</b></div>
+              <div class="cap-item"><span class="dot" style="background:var(--crit)"></span>Material parado &gt; 3 meses: <b class="num" id="leg-aged" style="color:var(--crit)">—</b><small class="num" id="leg-aged-sub"></small></div>
+              <div class="cap-item"><span class="dot" style="background:#e2e8f0;border:1px solid #cbd5e1"></span>Disponível: <b class="num" id="leg-disp" style="color:#0284c7">—</b></div>
+              <div class="cap-item total">Capacidade: <b class="num" id="leg-cap" style="color:var(--vg-navy)">—</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <!-- GIRO MP -->
+        <div class="card" id="giro-mp">
+          <div class="card-header">
+            <h3>GIRO DE MATERIAL — MP</h3>
+            <span class="muted">Conforme coluna GIRO da planilha</span>
+          </div>
+          <div class="card-body"><div id="giro-mp-body"></div></div>
+        </div>
+
+        <!-- TOP > 3 MESES -->
+        <div class="card" id="top-3meses">
+          <div class="card-header">
+            <h3>TOP MATERIAIS COM MAIS DE 3 MESES</h3>
+            <span class="badge" style="background:#ffedd5;color:#c2410c" id="badge-top-count">—</span>
+          </div>
+          <div class="card-body">
+            <div class="top3m-banner">
+              <div class="info-text" id="top3m-text">⚠️ Estoque para consumo: 3 meses</div>
+              <div class="stat-pill num" id="stat-old-kg">—</div>
+            </div>
+            <div class="age-legend">
+              <span><i class="age-1"></i>91–180 dias</span>
+              <span><i class="age-2"></i>181–270 dias</span>
+              <span><i class="age-3"></i>Acima de 270 dias</span>
+            </div>
+            <div class="table-wrap">
+              <table class="compact-table" id="tbl-old">
+                <thead><tr><th>Material / Descrição</th><th class="text-center">Entrada</th><th class="text-center">Dias parados</th><th class="text-right">KG</th><th class="text-right">Cargas</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row-2">
+      <!-- CANUDOS -->
+      <div class="card" id="canudos">
+        <div class="card-header">
+          <h3>CANUDOS (PÇS) — P603</h3>
+          <span class="muted" id="badge-canudos-tot">—</span>
+        </div>
+        <div class="card-body">
+          <input type="search" class="search" id="canudos-search" placeholder="Buscar por código ou descrição…" aria-label="Buscar canudo">
+          <div class="table-wrap">
+            <table class="compact-table" id="tbl-canudos">
+              <thead><tr><th style="width:170px">Código</th><th>Descrição do Material</th><th class="text-right" style="width:130px">Qtd (PÇS)</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- GIRO CANUDOS -->
+      <div class="card" id="giro-canudos">
+        <div class="card-header">
+          <h3>GIRO DE MATERIAL — CANUDOS</h3>
+          <span class="muted">Conforme coluna GIRO da planilha</span>
+        </div>
+        <div class="card-body"><div id="giro-canudos-body"></div></div>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTÓRICO -->
+  <section id="history-pane" aria-label="Histórico de atualizações" hidden>
+    <div class="hist-head">
+      <div>
+        <h2>Histórico de Atualizações</h2>
+        <p id="history-status" class="muted"></p>
+      </div>
+      <div class="hist-actions">
+        <button type="button" id="save-history" class="btn btn-primary edit-only">+ Registrar posição atual</button>
+        <button type="button" id="export-history" class="btn edit-only local-only">Exportar JSON</button>
+        <label for="import-history" class="btn edit-only">Importar JSON</label>
+        <input id="import-history" type="file" accept="application/json,.json" hidden>
+        <span class="hist-sep edit-only" aria-hidden="true"></span>
+        <button type="button" id="clear-history" class="btn btn-danger edit-only">🗑 Apagar histórico</button>
+      </div>
+    </div>
+    <details class="history-help">
+      <summary>ℹ️ Como funciona o histórico</summary>
+      <p>A data de cada registro é a <b>Data da posição</b> do topo do painel. Ao carregar a planilha, ela é preenchida sozinha quando o nome do arquivo tem a data (ex.: <code>MOGNO_P603_01-11-2026.xlsx</code>); se não tiver, ou se precisar corrigir, digite a data à mão. Depois clique em <b>Registrar posição atual</b>; o horário do clique não substitui essa data. O comparativo mensal precisa de arquivos do <b>dia 1</b> e do <b>último dia</b> do mesmo mês; se faltar algum, o valor fica indisponível. Não inferimos solicitações apenas pelo saldo. Os registros ficam salvos neste navegador; exporte o JSON para guardar uma cópia ou levar para outro computador.</p>
+    </details>
+
+    <div class="empty-state" id="history-empty" hidden>
+      <b>Nenhuma posição registrada ainda</b>
+      <span id="history-empty-text">Carregue a planilha, confira a “Data da posição” no topo e clique em “Registrar posição atual” para começar o histórico.</span>
+      <div class="edit-only"><button type="button" class="btn btn-primary" id="save-history-empty">+ Registrar posição atual</button></div>
+    </div>
+
+    <div id="history-content">
+      <div class="hist-filters">
+        <label>Ano <select id="history-year"><option value="">Todos os anos</option></select></label>
+        <label>Mês de análise <select id="history-month"><option value="">Todos os meses</option></select></label>
+      </div>
+      <div id="history-kpis" class="history-kpis"></div>
+      <div class="history-layout">
+        <div class="card"><div class="card-header"><h3>Ranking de materiais — redução líquida observada</h3></div><div class="card-body"><div class="history-scroll"><table class="compact-table"><thead><tr><th>Material</th><th>Descrição</th><th class="text-right">Redução líquida KG</th></tr></thead><tbody id="history-ranking"></tbody></table></div></div></div>
+        <div class="card"><div class="card-header"><h3>Posição de fechamento por mês</h3></div><div class="card-body"><p class="muted">Barras: toneladas na última conferência de cada mês; rótulo: quantidade de cargas.</p><div id="history-chart" class="hist-chart"></div></div></div>
+        <div class="card wide"><div class="card-header"><h3>Comparativo mensal — início x fim</h3></div><div class="card-body"><div class="history-scroll"><table class="compact-table"><thead><tr><th>Mês</th><th>Registros</th><th>1º dia / origem</th><th>Último dia / origem</th><th class="text-right">Início TON / cargas</th><th class="text-right">Fim TON / cargas</th><th class="text-right">Variação TON</th><th class="text-right">Variação %</th><th>Tendência</th></tr></thead><tbody id="history-months"></tbody></table></div></div></div>
+        <div class="card wide"><div class="card-header"><h3>Todos os registros salvos</h3></div><div class="card-body"><div class="history-scroll"><table class="compact-table"><thead><tr><th>Data do documento</th><th>Nome do arquivo / origem</th><th>Centro</th><th class="text-right">TON</th><th class="text-right">Cargas</th><th class="text-right">Materiais</th><th>Ação</th></tr></thead><tbody id="history-records"></tbody></table></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    let DATA = {"mp": [{"cargas": 26, "centro": "P603", "deposito": "MOGNO", "descricao": "TAISOX 9001 EXP", "dias": 116, "dt": "08/06/2026", "giro": "ALTO", "kg": 624000, "material": "106172", "mes": "2026-06", "segmento": "PEAD", "un": "KG"}, {"cargas": 1, "centro": "P603", "deposito": "MOGNO", "descricao": "STGM 9450", "dias": 186, "dt": "02/03/2026", "giro": "BAIXO", "kg": 24750, "material": "106061", "mes": "2026-03", "segmento": "PEAD", "un": "KG"}, {"cargas": 30, "centro": "P603", "deposito": "MOGNO", "descricao": "HDF05952", "dias": 116, "dt": "08/06/2026", "giro": "BAIXO", "kg": 742500, "material": "106113", "mes": "2026-06", "segmento": "PEAD", "un": "KG"}, {"cargas": 6.42, "centro": "P603", "deposito": "MOGNO", "descricao": "HDF 504", "dias": 285, "dt": "14/10/2025", "giro": "BAIXO", "kg": 160500, "material": "106140", "mes": "2025-10", "segmento": "PEAD", "un": "KG"}, {"cargas": 26, "centro": "P603", "deposito": "MOGNO", "descricao": "FI0851P", "dias": 93, "dt": "09/07/2026", "giro": "BAIXO", "kg": 604000, "material": "106162", "mes": "2026-07", "segmento": "PEAD", "un": "KG"}, {"cargas": 25, "centro": "P603", "deposito": "MOGNO", "descricao": "DGDC 2100 NT7 EXP", "dias": 298, "dt": "25/09/2025", "giro": "BAIXO", "kg": 618750, "material": "106163", "mes": "2025-09", "segmento": "PEAD", "un": "KG"}, {"cargas": 29, "centro": "P603", "deposito": "MOGNO", "descricao": "H5604F", "dias": 116, "dt": "08/06/2026", "giro": "BAIXO", "kg": 783000, "material": "106171", "mes": "2026-06", "segmento": "PEAD", "un": "KG"}, {"cargas": 2, "centro": "P603", "deposito": "MOGNO", "descricao": "SGM9450 EXP", "dias": 221, "dt": "10/01/2026", "giro": "BAIXO", "kg": 49500, "material": "106205", "mes": "2026-01", "segmento": "PEAD", "un": "KG"}, {"cargas": 9, "centro": "P603", "deposito": "MOGNO", "descricao": "F0554", "dias": 93, "dt": "09/07/2026", "giro": "BAIXO", "kg": 216000, "material": "106207", "mes": "2026-07", "segmento": "PEAD", "un": "KG"}, {"cargas": 8, "centro": "P603", "deposito": "MOGNO", "descricao": "FI0750", "dias": 305, "dt": "16/09/2025", "giro": "BAIXO", "kg": 192000, "material": "108109", "mes": "2025-09", "segmento": "PEAD", "un": "KG"}, {"cargas": 9, "centro": "P603", "deposito": "MOGNO", "descricao": "LF0720/20AF 2", "dias": 70, "dt": "11/08/2026", "giro": "BAIXO", "kg": 222750, "material": "104518", "mes": "2026-08", "segmento": "PELBD", "un": "KG"}, {"cargas": 12, "centro": "P603", "deposito": "MOGNO", "descricao": "DFDA-7047", "dias": 55, "dt": "01/09/2026", "giro": "BAIXO", "kg": 306000, "material": "104555", "mes": "2026-09", "segmento": "PELBD", "un": "KG"}, {"cargas": 12, "centro": "P603", "deposito": "MOGNO", "descricao": "LLDPE LLD 7047", "dias": 55, "dt": "01/09/2026", "giro": "MÉDIO", "kg": 306000, "material": "104556", "mes": "2026-09", "segmento": "PELBD", "un": "KG"}, {"cargas": 4, "centro": "P603", "deposito": "MOGNO", "descricao": "2645G", "dias": 278, "dt": "23/10/2025", "giro": "BAIXO", "kg": 99000, "material": "104296", "mes": "2025-10", "segmento": "PELBD", "un": "KG"}, {"cargas": 5, "centro": "P603", "deposito": "MOGNO", "descricao": "DFDF-7047 NT7 EXP", "dias": 306, "dt": "15/09/2025", "giro": "BAIXO", "kg": 123750, "material": "104445", "mes": "2025-09", "segmento": "PELBD", "un": "KG"}, {"cargas": 8, "centro": "P603", "deposito": "MOGNO", "descricao": "GM9450", "dias": 7, "dt": "06/11/2026", "giro": "ALTO", "kg": 198000, "material": "106028", "mes": "2026-11", "segmento": "PEAD", "un": "KG"}, {"cargas": 4, "centro": "P603", "deposito": "MOGNO", "descricao": "HD 2000F", "dias": 6, "dt": "09/11/2026", "giro": "BAIXO", "kg": 99000, "material": "106061", "mes": "2026-11", "segmento": "PEAD", "un": "KG"}, {"cargas": 3, "centro": "P603", "deposito": "MOGNO", "descricao": "118NJ", "dias": 17, "dt": "23/10/2026", "giro": "MÉDIO", "kg": 169500, "material": "104463", "mes": "2026-10", "segmento": "PELBD", "un": "KG"}, {"cargas": 2.9, "centro": "P603", "deposito": "MOGNO", "descricao": "REC CINZA", "dias": null, "dt": "-", "giro": "N/A", "kg": 72500, "material": "206001", "mes": "", "segmento": "REC", "un": "KG"}, {"cargas": 0.25, "centro": "P603", "deposito": "MOGNO", "descricao": "REC PRETO", "dias": null, "dt": "-", "giro": "N/A", "kg": 6250, "material": "206014", "mes": "", "segmento": "REC", "un": "KG"}, {"cargas": 0.55, "centro": "P603", "deposito": "MOGNO", "descricao": "REC CINZA", "dias": null, "dt": "-", "giro": "N/A", "kg": 13750, "material": "258003", "mes": "", "segmento": "REC", "un": "KG"}], "canudos": [{"centro": "P603", "deposito": "INT", "descricao": "CANUDO PAP PARDO 78,5X1950X15MM 220KGF", "material": "A0090195015", "qtd": 192.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO PAP PARDO 78,5X700X15MM KGF 220", "material": "A0093070015220", "qtd": 204.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO PAP PARDO 78,5X730X15MM KGF 220", "material": "A0093073015220", "qtd": 136.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO PAP PARDO 78,5X905X15MM KGF 220", "material": "A0093090515220", "qtd": 408.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO PAP PARDO 78,5X1005X15MM KGF 220", "material": "A0093100515220", "qtd": 544.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO PAP PARDO 78,5X1265X15MM KGF 220", "material": "A0093126515220", "qtd": 96.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO PAP PARDO 1810X78,5X15MM", "material": "A009785181015", "qtd": 864.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO PAP PARDO 1880X78,5X15MM", "material": "A009785188015", "qtd": 285.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO PAP PARDO 1900X78,5X15MM", "material": "A009785190015", "qtd": 5471.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO PAP PARDO 2000X78,5X15MM", "material": "A009785200015", "qtd": 768.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "EMB", "descricao": "CANUDO DE PAP PARDO 3 290X15MM S/ADM", "material": "CC4070", "qtd": 216.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3 290X15MM S/ADM", "material": "CC4070", "qtd": 108.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3\" 340X15MM S/ADM", "material": "CC4071", "qtd": 16056.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "EMB", "descricao": "CANUDO DE PAP PARDO 3\" 385X15MM S/ADM", "material": "CC4072", "qtd": 564.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3\" 385X15MM S/ADM", "material": "CC4072", "qtd": 3264.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3\" 390X15MM S/ADM", "material": "CC4073", "qtd": 720.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "EMB", "descricao": "CANUDO DE PAP PARDO 3 420X15MM S/ADM", "material": "CC4075", "qtd": 1080.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "EMB", "descricao": "CANUDO DE PAP PARDO 3 480X15MM S/ADM", "material": "CC4076", "qtd": 2832.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3 480X15MM S/ADM", "material": "CC4076", "qtd": 240.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "EMB", "descricao": "CANUDO DE PAP PARDO 3 500X15MM S/ADM", "material": "CC4077", "qtd": 720.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3\" 570X15MM S/ADM", "material": "CC4078", "qtd": 890.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "EMB", "descricao": "CANUDO DE PAP PARDO 3\" 580X15MM S/ADM", "material": "CC4079", "qtd": 1092.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3\" 580X15MM S/ADM", "material": "CC4079", "qtd": 588.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "EMB", "descricao": "CANUDO DE PAP PARDO 3 590X15MM S/ADM", "material": "CC4080", "qtd": 240.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3 590X15MM S/ADM", "material": "CC4080", "qtd": 216.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "EMB", "descricao": "CANUDO DE PAP PARDO 3 600X15MM S/ADM", "material": "CC4081", "qtd": 528.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3 600X15MM S/ADM", "material": "CC4081", "qtd": 1660.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "EMB", "descricao": "CANUDO DE PAP PARDO 3 630X15MM S/ADM", "material": "CC4082", "qtd": 744.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3 630X15MM S/ADM", "material": "CC4082", "qtd": 150.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO PAP PARDO 3POL 680 X 15MM S/ADM", "material": "CC4083", "qtd": 720.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3 700X15MM S/ADM", "material": "CC4084", "qtd": 1913.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3\" 720X15MM S/ADM", "material": "CC4085", "qtd": 240.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3\" 730X15MM S/ADM", "material": "CC4086", "qtd": 2048.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3\" 750X15MM S/ADM", "material": "CC4087", "qtd": 597.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3 785X15MM S/ADM", "material": "CC4089", "qtd": 120.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO PAP PARDO 3POL 900 X 15MM S/ADM", "material": "CC4092", "qtd": 480.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3 920X15MM S/ADM", "material": "CC4093", "qtd": 780.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO PAP PARDO 3POL 1200 X 15MM S/ADM", "material": "CC4095", "qtd": 540.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3 1265X15MM S/ADM", "material": "CC4096", "qtd": 228.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3\" 1810X15MM S/ADM", "material": "CC4102", "qtd": 600.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3\" 1850X15MM S/ADM", "material": "CC4103", "qtd": 120.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3\" 1880X15MM S/ADM", "material": "CC4104", "qtd": 1320.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3 1900X15MM S/ADM", "material": "CC4105", "qtd": 2040.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3 2000X15MM S/ADM", "material": "CC4107", "qtd": 600.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3 685X15MM S/ADM", "material": "CC4111", "qtd": 708.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3\" 400X15MM S/ADM", "material": "CC4118", "qtd": 180.0, "un": "PEÇ", "tipo": "HD", "giro": ""}, {"centro": "P603", "deposito": "INT", "descricao": "CANUDO DE PAP PARDO 3\" 1050X15MM S/ADM", "material": "CC4120", "qtd": 250.0, "un": "PEÇ", "tipo": "HD", "giro": ""}], "cap": 8960000, "canudosGiro": [{"giro": "BAIXO", "material": "A0090195015", "descricao": "CANUDO PAP PARDO 78,5X1950X15MM 220KGF", "qtd": 192.0}, {"giro": "BAIXO", "material": "A0093070015220", "descricao": "CANUDO PAP PARDO 78,5X700X15MM KGF 220", "qtd": 204.0}, {"giro": "BAIXO", "material": "A0093073015220", "descricao": "CANUDO PAP PARDO 78,5X730X15MM KGF 220", "qtd": 136.0}, {"giro": "BAIXO", "material": "A0093090515220", "descricao": "CANUDO PAP PARDO 78,5X905X15MM KGF 220", "qtd": 408.0}, {"giro": "BAIXO", "material": "A0093100515220", "descricao": "CANUDO PAP PARDO 78,5X1005X15MM KGF 220", "qtd": 544.0}, {"giro": "BAIXO", "material": "A0093126515220", "descricao": "CANUDO PAP PARDO 78,5X1265X15MM KGF 220", "qtd": 96.0}, {"giro": "MÉDIO", "material": "A009785181015", "descricao": "CANUDO PAP PARDO 1810X78,5X15MM", "qtd": 864.0}, {"giro": "MÉDIO", "material": "A009785188015", "descricao": "CANUDO PAP PARDO 1880X78,5X15MM", "qtd": 285.0}, {"giro": "ALTO", "material": "A009785190015", "descricao": "CANUDO PAP PARDO 1900X78,5X15MM", "qtd": 5471.0}, {"giro": "ALTO", "material": "A009785200015", "descricao": "CANUDO PAP PARDO 2000X78,5X15MM", "qtd": 768.0}, {"giro": "BAIXO", "material": "CC4070", "descricao": "CANUDO DE PAP PARDO 3 290X15MM S/ADM", "qtd": 324.0}, {"giro": "ALTO", "material": "CC4071", "descricao": "CANUDO DE PAP PARDO 3\" 340X15MM S/ADM", "qtd": 16056.0}, {"giro": "ALTO", "material": "CC4072", "descricao": "CANUDO DE PAP PARDO 3\" 385X15MM S/ADM", "qtd": 3828.0}, {"giro": "BAIXO", "material": "CC4073", "descricao": "CANUDO DE PAP PARDO 3\" 390X15MM S/ADM", "qtd": 720.0}, {"giro": "BAIXO", "material": "CC4075", "descricao": "CANUDO DE PAP PARDO 3 420X15MM S/ADM", "qtd": 1080.0}, {"giro": "BAIXO", "material": "CC4076", "descricao": "CANUDO DE PAP PARDO 3 480X15MM S/ADM", "qtd": 3072.0}, {"giro": "BAIXO", "material": "CC4077", "descricao": "CANUDO DE PAP PARDO 3 500X15MM S/ADM", "qtd": 720.0}, {"giro": "BAIXO", "material": "CC4078", "descricao": "CANUDO DE PAP PARDO 3\" 570X15MM S/ADM", "qtd": 890.0}, {"giro": "BAIXO", "material": "CC4079", "descricao": "CANUDO DE PAP PARDO 3\" 580X15MM S/ADM", "qtd": 1680.0}, {"giro": "BAIXO", "material": "CC4080", "descricao": "CANUDO DE PAP PARDO 3 590X15MM S/ADM", "qtd": 456.0}, {"giro": "BAIXO", "material": "CC4081", "descricao": "CANUDO DE PAP PARDO 3 600X15MM S/ADM", "qtd": 2188.0}, {"giro": "BAIXO", "material": "CC4082", "descricao": "CANUDO DE PAP PARDO 3 630X15MM S/ADM", "qtd": 894.0}, {"giro": "BAIXO", "material": "CC4083", "descricao": "CANUDO PAP PARDO 3POL 680 X 15MM S/ADM", "qtd": 720.0}, {"giro": "BAIXO", "material": "CC4084", "descricao": "CANUDO DE PAP PARDO 3 700X15MM S/ADM", "qtd": 1913.0}, {"giro": "BAIXO", "material": "CC4085", "descricao": "CANUDO DE PAP PARDO 3\" 720X15MM S/ADM", "qtd": 240.0}, {"giro": "BAIXO", "material": "CC4086", "descricao": "CANUDO DE PAP PARDO 3\" 730X15MM S/ADM", "qtd": 2048.0}, {"giro": "BAIXO", "material": "CC4087", "descricao": "CANUDO DE PAP PARDO 3\" 750X15MM S/ADM", "qtd": 597.0}, {"giro": "BAIXO", "material": "CC4089", "descricao": "CANUDO DE PAP PARDO 3 785X15MM S/ADM", "qtd": 120.0}, {"giro": "BAIXO", "material": "CC4092", "descricao": "CANUDO PAP PARDO 3POL 900 X 15MM S/ADM", "qtd": 480.0}, {"giro": "BAIXO", "material": "CC4093", "descricao": "CANUDO DE PAP PARDO 3 920X15MM S/ADM", "qtd": 780.0}, {"giro": "BAIXO", "material": "CC4095", "descricao": "CANUDO PAP PARDO 3POL 1200 X 15MM S/ADM", "qtd": 540.0}, {"giro": "BAIXO", "material": "CC4096", "descricao": "CANUDO DE PAP PARDO 3 1265X15MM S/ADM", "qtd": 228.0}, {"giro": "MÉDIO", "material": "CC4102", "descricao": "CANUDO DE PAP PARDO 3\" 1810X15MM S/ADM", "qtd": 600.0}, {"giro": "MÉDIO", "material": "CC4103", "descricao": "CANUDO DE PAP PARDO 3\" 1850X15MM S/ADM", "qtd": 120.0}, {"giro": "ALTO", "material": "CC4104", "descricao": "CANUDO DE PAP PARDO 3\" 1880X15MM S/ADM", "qtd": 1320.0}, {"giro": "ALTO", "material": "CC4105", "descricao": "CANUDO DE PAP PARDO 3 1900X15MM S/ADM", "qtd": 2040.0}, {"giro": "ALTO", "material": "CC4107", "descricao": "CANUDO DE PAP PARDO 3 2000X15MM S/ADM", "qtd": 600.0}, {"giro": "BAIXO", "material": "CC4111", "descricao": "CANUDO DE PAP PARDO 3 685X15MM S/ADM", "qtd": 708.0}, {"giro": "BAIXO", "material": "CC4118", "descricao": "CANUDO DE PAP PARDO 3\" 400X15MM S/ADM", "qtd": 180.0}, {"giro": "BAIXO", "material": "CC4120", "descricao": "CANUDO DE PAP PARDO 3\" 1050X15MM S/ADM", "qtd": 250.0}]};
+    // Última posição e histórico publicados (aparecem mesmo para quem abre o link sem estar logado).
+    const EMBED_POS = {"iso": "2026-11-16", "source": "manual", "fileName": "MOGNO_P603.xlsx", "updatedAt": "2026-11-16T12:29:40.851Z"};
+    const EMBED_HIST = [{"at": "2026-11-16T08:29:43-04:00", "dateOrigin": "manual", "docDate": "2026-11-16", "id": "b9eef560-66f7-42bc-bb4e-2a689d913611", "mp": [{"cargas": 26, "centro": "P603", "descricao": "TAISOX 9001 EXP", "kg": 624000, "material": "106172", "un": "KG"}, {"cargas": 1, "centro": "P603", "descricao": "STGM 9450", "kg": 24750, "material": "106061", "un": "KG"}, {"cargas": 30, "centro": "P603", "descricao": "HDF05952", "kg": 742500, "material": "106113", "un": "KG"}, {"cargas": 6.42, "centro": "P603", "descricao": "HDF 504", "kg": 160500, "material": "106140", "un": "KG"}, {"cargas": 26, "centro": "P603", "descricao": "FI0851P", "kg": 604000, "material": "106162", "un": "KG"}, {"cargas": 25, "centro": "P603", "descricao": "DGDC 2100 NT7 EXP", "kg": 618750, "material": "106163", "un": "KG"}, {"cargas": 29, "centro": "P603", "descricao": "H5604F", "kg": 783000, "material": "106171", "un": "KG"}, {"cargas": 2, "centro": "P603", "descricao": "SGM9450 EXP", "kg": 49500, "material": "106205", "un": "KG"}, {"cargas": 9, "centro": "P603", "descricao": "F0554", "kg": 216000, "material": "106207", "un": "KG"}, {"cargas": 8, "centro": "P603", "descricao": "FI0750", "kg": 192000, "material": "108109", "un": "KG"}, {"cargas": 9, "centro": "P603", "descricao": "LF0720/20AF 2", "kg": 222750, "material": "104518", "un": "KG"}, {"cargas": 12, "centro": "P603", "descricao": "DFDA-7047", "kg": 306000, "material": "104555", "un": "KG"}, {"cargas": 12, "centro": "P603", "descricao": "LLDPE LLD 7047", "kg": 306000, "material": "104556", "un": "KG"}, {"cargas": 4, "centro": "P603", "descricao": "2645G", "kg": 99000, "material": "104296", "un": "KG"}, {"cargas": 5, "centro": "P603", "descricao": "DFDF-7047 NT7 EXP", "kg": 123750, "material": "104445", "un": "KG"}, {"cargas": 8, "centro": "P603", "descricao": "GM9450", "kg": 198000, "material": "106028", "un": "KG"}, {"cargas": 4, "centro": "P603", "descricao": "HD 2000F", "kg": 99000, "material": "106061", "un": "KG"}, {"cargas": 3, "centro": "P603", "descricao": "118NJ", "kg": 169500, "material": "104463", "un": "KG"}, {"cargas": 2.9, "centro": "P603", "descricao": "REC CINZA", "kg": 72500, "material": "206001", "un": "KG"}, {"cargas": 0.25, "centro": "P603", "descricao": "REC PRETO", "kg": 6250, "material": "206014", "un": "KG"}, {"cargas": 0.55, "centro": "P603", "descricao": "REC CINZA", "kg": 13750, "material": "258003", "un": "KG"}], "source": "MOGNO_P603.xlsx"}];
+
+    const fmt = n => Math.round(n || 0).toLocaleString('pt-BR');
+    const fmtDec = (n, d=1) => (n || 0).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const ton = kg => fmtDec((kg || 0) / 1000, 1) + ' t';
+    const escapeHTML = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    // Segmentos: ordem, nomes e cores fixos; qualquer segmento novo da planilha entra como coluna extra.
+    const SEG_ORDER = ['PEAD','PELBD','COMPOSTO','REC'];
+    const SEG_LABEL = { REC: 'RECUPERADO' };
+    const SEG_COLOR = { PEAD:'#002d5b', PELBD:'#1b528a', COMPOSTO:'#15803d', REC:'#167a4a' };
+    const segLabel = s => SEG_LABEL[s] || s;
+    const segColor = s => SEG_COLOR[s] || '#64748b';
+    const segSort = (a, b) => { const ia = SEG_ORDER.indexOf(a), ib = SEG_ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b); };
+
+    // Faixas de ocupação: até 85% normal, 85–95% atenção, acima de 95% crítico.
+    function occLevel(p) { return p >= 95 ? ['crit','Crítico — quase lotado'] : p >= 85 ? ['warn','Atenção'] : ['ok','Normal']; }
+    function ageClass(d) { return d > 270 ? 'age-3' : d > 180 ? 'age-2' : 'age-1'; }
+
+    let lastFile = null, currentFileName = '';
+    // Endereço fixo do painel publicado (o mesmo link sempre; só os dados mudam).
+    const SHARE_URL = 'https://claude.ai/artifact/QhXqke5VaQ42UYSfn78Kjh';
+    let DB = null, CAN_EDIT = true, lastPublished = '';
+
+    // Data da posição: preenchida pelo nome do arquivo quando possível, mas sempre editável à mão.
+    const POS_KEY = 'p603-data-posicao-manual';
+    const posInput = document.getElementById('position-date');
+    let posSource = '';
+    function setPositionDate(iso, source, publish = true) {
+      posInput.value = iso || '';
+      posSource = iso ? source : '';
+      try { iso ? localStorage.setItem(POS_KEY, JSON.stringify({ iso, source })) : localStorage.removeItem(POS_KEY); } catch (e) {}
+      renderPositionDate();
+      if (publish) markPending();
+    }
+    function renderPositionDate() {
+      const chip = document.getElementById('hero-date'), hint = document.getElementById('position-date-hint');
+      chip.classList.toggle('pending', !posInput.value);
+      hint.textContent = !posInput.value ? (CAN_EDIT ? 'informe a data' : 'não informada') : posSource === 'arquivo' ? 'lida do nome do arquivo' : posSource === 'salvamento' ? 'data em que a planilha foi salva' : 'informada manualmente';
+    }
+
+    // ===== Diálogos dentro da página (o painel publicado não permite alert/confirm do navegador) =====
+    function toast(msg, ms = 3500) {
+      const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
+      document.body.appendChild(el); setTimeout(() => el.remove(), ms);
+    }
+    function askConfirm(msg, okLabel = 'Confirmar', danger = false) {
+      return new Promise(res => {
+        const ov = document.createElement('div'); ov.className = 'overlay';
+        ov.innerHTML = `<div class="dialog" role="dialog" aria-modal="true"><h4>Confirmação</h4><p></p><div class="row"><button type="button" class="btn" data-a="0">Cancelar</button><button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-a="1"></button></div></div>`;
+        ov.querySelector('p').textContent = msg; ov.querySelector('[data-a="1"]').textContent = okLabel;
+        ov.addEventListener('click', e => { const a = e.target.dataset?.a; if (a !== undefined || e.target === ov) { ov.remove(); res(a === '1'); } });
+        document.body.appendChild(ov); ov.querySelector('[data-a="1"]').focus();
+      });
+    }
+
+    // ===== Compartilhar link =====
+    document.getElementById('btn-share').addEventListener('click', () => {
+      const ov = document.createElement('div'); ov.className = 'overlay';
+      const has = SHARE_URL && !SHARE_URL.startsWith('__');
+      ov.innerHTML = `<div class="dialog" role="dialog" aria-modal="true"><h4>🔗 Compartilhar painel</h4>
+        ${has ? `<p>Envie este link. Quem receber <b>só visualiza</b> o painel — não consegue carregar planilha, mudar a data nem mexer no histórico. O link é sempre o mesmo: quando você carrega uma planilha nova, todo mundo passa a ver os dados atualizados.</p>
+        <div class="share-url"><input type="text" readonly aria-label="Link do painel"><button type="button" class="btn btn-primary" data-copy>Copiar</button></div>`
+        : `<p>Este arquivo está aberto no seu computador. O link de compartilhamento existe na versão publicada do painel.</p>`}
+        <div class="row"><button type="button" class="btn" data-close>Fechar</button></div></div>`;
+      if (has) ov.querySelector('input').value = SHARE_URL;
+      ov.addEventListener('click', async e => {
+        if (e.target === ov || e.target.hasAttribute('data-close')) ov.remove();
+        if (e.target.hasAttribute('data-copy')) {
+          const inp = ov.querySelector('input');
+          try { await navigator.clipboard.writeText(SHARE_URL); e.target.textContent = 'Copiado ✓'; }
+          catch (err) { inp.focus(); inp.select(); e.target.textContent = 'Use Ctrl+C'; }
+        }
+      });
+      document.body.appendChild(ov);
+    });
+    posInput.addEventListener('change', () => setPositionDate(posInput.value, 'manual'));
+    try { const s = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); if (s && s.iso) { posInput.value = s.iso; posSource = s.source; } } catch (e) {}
+    if (!posInput.value && EMBED_POS && EMBED_POS.iso) { posInput.value = EMBED_POS.iso; posSource = EMBED_POS.source || 'manual'; }
+    if (EMBED_POS && EMBED_POS.fileName) currentFileName = EMBED_POS.fileName;
+    renderPositionDate();
+
+    function renderDashboard() {
+      const dMP = DATA.mp;
+      const cap = DATA.cap || 8960000;
+      const sum = arr => arr.reduce((a, x) => a + (Number(x.kg) || 0), 0);
+
+      const p603 = dMP.filter(x => x.centro === 'P603');
+      const p601 = dMP.filter(x => x.centro === 'P601');
+      const alocP603 = sum(p603), alocP601 = sum(p601), totalGeral = alocP603 + alocP601;
+      const disp = cap - alocP603;
+      const ocupPct = cap ? (alocP603 / cap) * 100 : 0;
+      const [lvl, lvlText] = occLevel(ocupPct);
+
+      // 1. INDICADORES (TON em destaque, KG embaixo)
+      document.getElementById('kpi-cap').textContent = ton(cap);
+      document.getElementById('kpi-cap-sub').textContent = fmt(cap) + ' KG instalados';
+      document.getElementById('kpi-aloc').textContent = ton(alocP603);
+      document.getElementById('kpi-aloc-sub').textContent = fmt(alocP603) + ' KG no chão';
+      document.getElementById('kpi-disp').textContent = ton(Math.max(0, disp));
+      document.getElementById('kpi-disp-sub').textContent = disp < 0 ? 'Excedeu em ' + fmt(-disp) + ' KG' : fmt(disp) + ' KG livres';
+      const ocupEl = document.getElementById('kpi-ocup');
+      ocupEl.textContent = fmtDec(ocupPct, 1) + '%';
+      ocupEl.className = 'value num lvl-' + lvl;
+      document.getElementById('kpi-ocup-card').className = 'kpi-card border-' + lvl;
+      document.getElementById('kpi-ocup-sub').textContent = lvlText;
+      document.getElementById('alencar-kpi').hidden = !(alocP601 > 0);
+      document.getElementById('kpi-alencar').textContent = ton(alocP601);
+      document.getElementById('kpi-alencar-sub').textContent = fmt(alocP601) + ' KG • fora da capacidade Mogno';
+
+      // 2. ESTOQUE CHÃO — uma coluna por segmento, maior saldo primeiro
+      document.getElementById('chao-sub').textContent = (alocP601 > 0 ? 'P603 + P601 Armz Alencar' : 'P603') + ' • maior saldo primeiro';
+      const bySeg = {};
+      dMP.filter(x => Number(x.kg) > 0).forEach(x => (bySeg[x.segmento || 'OUTROS'] ??= []).push(x));
+      const segs = Object.keys(bySeg).sort(segSort);
+      const colHTML = s => {
+        const items = bySeg[s].slice().sort((a, b) => b.kg - a.kg);
+        const max = Math.max(1, ...items.map(x => x.kg));
+        return `<div class="chao-col" style="--seg:${segColor(s)}">
+          <div class="col-header-bar"><span>${escapeHTML(segLabel(s))}</span><strong class="num">${fmt(sum(items))} KG</strong></div>
+          <table class="mat-table"><thead><tr><th>Código</th><th>Material</th><th>KG</th></tr></thead><tbody>
+          ${items.map(x => `<tr>
+            <td class="code">${escapeHTML(x.material)}</td>
+            <td><div class="mat-name">${escapeHTML(x.descricao)}${x.un !== 'KG' ? ` <span class="mat-tag">(${escapeHTML(x.un)})</span>` : ''}${x.centro !== 'P603' ? ` <span class="mat-tag" style="color:#15803d">${escapeHTML(x.centro)}</span>` : ''}</div>
+              <div class="mat-bar"><i style="width:${(x.kg / max * 100).toFixed(1)}%"></i></div></td>
+            <td class="num">${fmt(x.kg)}</td></tr>`).join('')}
+          </tbody></table></div>`;
+      };
+      // PEAD e PELBD (as colunas longas) ficam sozinhas; os segmentos menores são empilhados na 3ª coluna.
+      const solo = segs.length > 3 ? segs.slice(0, 2) : segs, rest = segs.length > 3 ? segs.slice(2) : [];
+      document.getElementById('chao-cols').innerHTML = solo.map(colHTML).join('') + (rest.length ? `<div class="chao-stack">${rest.map(colHTML).join('')}</div>` : '');
+      document.getElementById('chao-totals').innerHTML =
+        `<div class="bar-row bar-mogno"><span>TOTAL MOGNO (P603)<small>conta na capacidade</small></span><strong class="num">${fmt(alocP603)} KG</strong></div>` +
+        (alocP601 > 0 ? `<div class="bar-row bar-geral"><span>TOTAL GERAL CHÃO<small>Mogno + Alencar</small></span><strong class="num">${fmt(totalGeral)} KG</strong></div>` : '');
+
+      // 3. CAPACIDADE MOGNO — rosca: verde = ocupado; vermelho (dentro do verde) = parado há mais de 3 meses
+      const green = '#148b46', red = '#dc2626';
+      const agedP603 = sum(p603.filter(x => Number.isFinite(x.dias) && x.dias > 90));
+      const occEl = document.getElementById('occ-pct');
+      occEl.textContent = fmtDec(ocupPct, 1) + '%';
+      occEl.style.color = 'var(--vg-green-dark)';
+      document.getElementById('leg-aloc').textContent = fmt(alocP603) + ' KG';
+      document.getElementById('leg-aged').textContent = ton(agedP603);
+      document.getElementById('leg-aged-sub').textContent = fmt(agedP603) + ' KG • ' + fmtDec(alocP603 ? agedP603 / alocP603 * 100 : 0, 1) + '% do ocupado';
+      document.getElementById('leg-disp').textContent = fmt(Math.max(0, disp)) + ' KG';
+      document.getElementById('leg-cap').textContent = fmt(cap) + ' KG';
+      const R = 80, C = 2 * Math.PI * R;
+      const arc = (kg, color, label) => {
+        const len = Math.min(1, Math.max(0, kg / cap)) * C;
+        return len > 0 ? `<circle cx="100" cy="100" r="${R}" stroke="${color}" stroke-width="34" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}"><title>${label}</title></circle>` : '';
+      };
+      document.getElementById('svg-donut').innerHTML =
+        `<circle cx="100" cy="100" r="${R}" stroke="#e2e8f0" stroke-width="34"><title>Disponível: ${fmt(Math.max(0, disp))} KG</title></circle>` +
+        arc(alocP603, green, 'Ocupado: ' + fmt(alocP603) + ' KG') +
+        arc(agedP603, red, 'Parado > 3 meses: ' + fmt(agedP603) + ' KG');
+
+      // 4. SEGMENTOS (uma tabela só, sem repetir os cartões)
+      const segSummary = {};
+      dMP.forEach(x => { const s = x.segmento || 'OUTROS'; segSummary[s] ??= { cargas: 0, total: 0 }; segSummary[s].cargas += Number(x.cargas) || 0; segSummary[s].total += Number(x.kg) || 0; });
+      const segKeys = Object.keys(segSummary).sort((a, b) => segSummary[b].total - segSummary[a].total);
+      const totCargas = dMP.reduce((s, x) => s + (Number(x.cargas) || 0), 0);
+      document.querySelector('#tbl-segmentos tbody').innerHTML = segKeys.map(s => {
+        const pct = totalGeral ? segSummary[s].total / totalGeral * 100 : 0;
+        return `<tr>
+          <td><b><span class="seg-dot" style="background:${segColor(s)}"></span>${escapeHTML(segLabel(s))}</b></td>
+          <td class="text-right num">${fmtDec(segSummary[s].cargas, 1)}</td>
+          <td class="text-right num"><b>${fmtDec(segSummary[s].total / 1000, 1)}</b></td>
+          <td class="text-right num">${fmt(segSummary[s].total)}</td>
+          <td><div class="share"><span class="num">${fmtDec(pct, 1)}%</span><span class="track"><i style="width:${pct.toFixed(1)}%;background:${segColor(s)}"></i></span></div></td>
+        </tr>`;
+      }).join('') + `<tr class="total-row"><td>TOTAL GERAL</td><td class="text-right num">${fmtDec(totCargas, 1)}</td><td class="text-right num">${fmtDec(totalGeral / 1000, 1)}</td><td class="text-right num">${fmt(totalGeral)}</td><td class="text-right">100%</td></tr>`;
+
+      // 5. TOP > 3 MESES — cor por faixa de dias + data de entrada
+      const oldItems = dMP.filter(x => x.un === 'KG' && Number.isFinite(x.dias) && x.dias > 90).sort((a, b) => b.dias - a.dias);
+      const sumOldKG = sum(oldItems);
+      document.getElementById('badge-top-count').textContent = `${oldItems.length} materiais`;
+      document.getElementById('stat-old-kg').textContent = `${fmt(sumOldKG)} KG`;
+      document.getElementById('top3m-text').textContent = `⚠️ Estoque para consumo: 3 meses • ${fmtDec(totalGeral ? sumOldKG / totalGeral * 100 : 0, 1)}% do estoque chão está acima disso`;
+      document.querySelector('#tbl-old tbody').innerHTML = (oldItems.length ? oldItems.map(x => `
+        <tr>
+          <td><b>${escapeHTML(x.material)}</b><span class="mat-desc">${escapeHTML(x.descricao)}</span></td>
+          <td class="text-center num">${escapeHTML(x.dt || '-')}</td>
+          <td class="text-center"><span class="badge age ${ageClass(x.dias)} num">${x.dias} dias</span></td>
+          <td class="text-right num"><b>${fmt(x.kg)}</b></td>
+          <td class="text-right num">${fmtDec(x.cargas, 1)}</td>
+        </tr>`).join('') : '<tr><td colspan="5">Nenhum material acima de 3 meses. 🎉</td></tr>') + (oldItems.length ? `
+        <tr class="total-row"><td colspan="3">TOTAL (${oldItems.length} MATERIAIS &gt; 3 MESES)</td><td class="text-right num" style="color:#c2410c">${fmt(sumOldKG)} KG</td><td class="text-right num">${fmtDec(oldItems.reduce((a, x) => a + (Number(x.cargas) || 0), 0), 1)}</td></tr>` : '');
+
+      // 6. GIRO MP
+      renderGiro('giro-mp-body', dMP.filter(x => Number(x.kg) > 0).map(x => ({
+        code: x.material, desc: x.descricao, giro: x.giro, qty: Number(x.kg) || 0, tag: x.centro !== 'P603' ? x.centro : ''
+      })), 'KG', 'MP');
+
+      // 7. CANUDOS + GIRO CANUDOS
+      renderCanudos();
+      // Giro dos canudos: usa a tabela de giro (GIRO | Material | Texto breve | Soma de Utilização livre); senão, a coluna GIRO da aba CANUDOS.
+      const can = DATA.canudos || [];
+      const cg = Array.isArray(DATA.canudosGiro) && DATA.canudosGiro.length ? DATA.canudosGiro : null;
+      renderGiro('giro-canudos-body', cg ? cg.map(c => ({ code: c.material, desc: c.descricao, giro: c.giro, qty: Number(c.qtd) || 0, tag: '' }))
+        : can.some(c => normGiro(c.giro) !== 'SEM GIRO') ? can.map(c => ({ code: c.material, desc: c.descricao, giro: c.giro, qty: Number(c.qtd) || 0, tag: '' })) : null, 'PÇS', 'CANUDOS');
+    }
+
+    // Giro: ALTO / MÉDIO / BAIXO exatamente como vem na planilha; vazio ou N/A vira "SEM GIRO".
+    const GIRO_ORDER = ['ALTO', 'MÉDIO', 'BAIXO', 'NOVO', 'SEM GIRO'];
+    const GIRO_COLOR = { 'ALTO': '#148b46', 'MÉDIO': '#d97706', 'BAIXO': '#dc2626', 'NOVO': '#7c3aed', 'SEM GIRO': '#64748b' };
+    function normGiro(v) {
+      const s = String(v ?? '').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (!s || s === 'N/A' || s === 'NA' || s === '-') return 'SEM GIRO';
+      if (s.startsWith('ALT')) return 'ALTO';
+      if (s.startsWith('MED')) return 'MÉDIO';
+      if (s.startsWith('BAI')) return 'BAIXO';
+      return String(v).trim().toUpperCase();
+    }
+    const giroFilter = {};
+    function renderGiro(id, items, unit, sheet) {
+      const box = document.getElementById(id);
+      if (!items) {
+        box.innerHTML = `<div class="giro-empty">A aba <b>${sheet}</b> desta planilha ainda não tem a coluna de giro.<br>Inclua uma coluna com o título <code>GIRO</code> e os valores <code>ALTO</code> ou <code>BAIXO</code> (pode usar <code>MÉDIO</code> também). Ao carregar a planilha, este quadro se preenche sozinho.</div>`;
+        return;
+      }
+      const groups = {};
+      items.forEach(x => { const g = normGiro(x.giro); (groups[g] ??= []).push(x); });
+      const keys = Object.keys(groups).sort((a, b) => { const ia = GIRO_ORDER.indexOf(a), ib = GIRO_ORDER.indexOf(b); return (ia < 0 ? 50 : ia) - (ib < 0 ? 50 : ib) || a.localeCompare(b); });
+      if (giroFilter[id] && !groups[giroFilter[id]]) giroFilter[id] = '';
+      const f = giroFilter[id] || '';
+      const col = g => GIRO_COLOR[g] || '#64748b';
+      const total = items.reduce((a, x) => a + x.qty, 0);
+      const chips = keys.map(g => {
+        const q = groups[g].reduce((a, x) => a + x.qty, 0);
+        return `<button type="button" class="giro-chip${f === g ? ' active' : ''}" style="--g:${col(g)}" data-giro="${escapeHTML(g)}">
+          <small>${g === 'NOVO' ? 'Item novo (sem giro)' : 'Giro ' + escapeHTML(g === 'SEM GIRO' ? 'não informado' : g.toLowerCase())}</small><b class="num">${groups[g].length} itens</b>
+          <span class="num">${fmt(q)} ${unit} • ${fmtDec(total ? q / total * 100 : 0, 1)}%</span></button>`;
+      }).join('');
+      const rows = (f ? [f] : keys).flatMap(g => groups[g].slice().sort((a, b) => b.qty - a.qty).map(x => ({ ...x, g })));
+      box.innerHTML = `<div class="giro-chips">${chips}</div>
+        <div class="table-wrap"><table class="compact-table"><thead><tr><th>Código</th><th>Descrição</th><th class="text-center">Giro</th><th class="text-right">${unit}</th></tr></thead><tbody>
+        ${rows.map(x => `<tr><td><b>${escapeHTML(x.code)}</b></td><td>${escapeHTML(x.desc)}${x.tag ? ` <span class="mat-tag" style="color:#15803d">${escapeHTML(x.tag)}</span>` : ''}</td>
+          <td class="text-center"><span class="giro-badge" style="--g:${col(x.g)}">${escapeHTML(x.g)}</span></td><td class="text-right num"><b>${fmt(x.qty)}</b></td></tr>`).join('')}
+        <tr class="total-row"><td colspan="3">${f ? 'TOTAL GIRO ' + escapeHTML(f) : 'TOTAL'} (${rows.length} itens)</td><td class="text-right num">${fmt(rows.reduce((a, x) => a + x.qty, 0))} ${unit}</td></tr>
+        </tbody></table></div>
+        <p class="muted" style="font-size:10.5px;margin-top:6px">Clique num quadro de giro para filtrar a lista; clique de novo para ver todos.</p>`;
+      box.querySelectorAll('[data-giro]').forEach(b => b.addEventListener('click', () => {
+        giroFilter[id] = giroFilter[id] === b.dataset.giro ? '' : b.dataset.giro;
+        renderGiro(id, items, unit, sheet);
+      }));
+    }
+
+    function renderCanudos() {
+      const q = document.getElementById('canudos-search').value.trim().toLowerCase();
+      const all = DATA.canudos || [];
+      const rows = q ? all.filter(c => (c.material + ' ' + c.descricao).toLowerCase().includes(q)) : all;
+      const tot = all.reduce((a, x) => a + (Number(x.qtd) || 0), 0);
+      const totRows = rows.reduce((a, x) => a + (Number(x.qtd) || 0), 0);
+      const centros = [...new Set(all.map(c => c.centro))];
+      document.querySelector('#canudos .card-header h3').textContent = 'CANUDOS (PÇS) — ' + (centros.join(' + ') || 'P603');
+      document.getElementById('badge-canudos-tot').textContent = `Total: ${fmt(tot)} PÇS (${all.length} itens)`;
+      document.querySelector('#tbl-canudos tbody').innerHTML = (rows.length ? rows.map(c => `
+        <tr>
+          <td><b>${escapeHTML(c.material)}</b>${centros.length > 1 ? ` <span class="badge" style="background:#e0f2fe;color:#0369a1">${escapeHTML(c.centro)}</span>` : ''}</td>
+          <td>${escapeHTML(c.descricao)}</td>
+          <td class="text-right num"><b>${fmt(c.qtd)}</b></td>
+        </tr>`).join('') : '<tr><td colspan="3">Nenhum canudo encontrado para essa busca.</td></tr>') + `
+        <tr class="total-row"><td colspan="2">${q ? `TOTAL DA BUSCA (${rows.length} itens)` : 'TOTAL CANUDOS'}</td><td class="text-right num" style="color:var(--vg-green-dark)">${fmt(q ? totRows : tot)} PÇS</td></tr>`;
+    }
+    document.getElementById('canudos-search').addEventListener('input', renderCanudos);
+
+    // ===== LEITURA DA PLANILHA E ATUALIZAÇÃO =====
+    const status = document.getElementById('file-status');
+    function excelNum(v) {
+      if (typeof v === 'number') return v;
+      let n = String(v ?? '').trim().replace(/\s/g, '');
+      if (n.includes(',') && n.includes('.')) n = n.replace(/\./g, '').replace(',', '.');
+      else if (n.includes(',')) n = n.replace(',', '.');
+      return Number(n) || 0;
+    }
+    function dateAndMonth(v) {
+      if (v instanceof Date && !isNaN(v)) return { dt: v.toLocaleDateString('pt-BR'), mes: v.getFullYear() + '-' + String(v.getMonth() + 1).padStart(2, '0') };
+      if (typeof v === 'number' && window.XLSX) {
+        const d = XLSX.SSF.parse_date_code(v);
+        if (d) return { dt: String(d.d).padStart(2, '0') + '/' + String(d.m).padStart(2, '0') + '/' + d.y, mes: d.y + '-' + String(d.m).padStart(2, '0') };
+      }
+      let m = String(v ?? '').match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
+      return m ? { dt: m[1].padStart(2, '0') + '/' + m[2].padStart(2, '0') + '/' + m[3], mes: m[3] + '-' + m[2].padStart(2, '0') } : { dt: '-', mes: '' };
+    }
+    // Procura, em qualquer aba (menos MP), uma tabela com colunas GIRO + Material (+ texto e quantidade), como a tabela dinâmica de giro dos canudos.
+    function findGiroTable(wb) {
+      const names = wb.SheetNames.filter(n => n.trim().toUpperCase() !== 'MP')
+        .sort((a, b) => (/GIRO|CANUD/i.test(b) ? 1 : 0) - (/GIRO|CANUD/i.test(a) ? 1 : 0));
+      for (const n of names) {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '' });
+        for (let h = 0; h < Math.min(rows.length, 15); h++) {
+          const hdr = rows[h].map(c => String(c).trim().toUpperCase());
+          const gi = hdr.findIndex(c => c === 'GIRO' || c.startsWith('GIRO'));
+          const mi = hdr.findIndex(c => c === 'MATERIAL' || c === 'CÓDIGO' || c === 'CODIGO');
+          if (gi < 0 || mi < 0) continue;
+          const di = hdr.findIndex(c => /TEXTO|DESCRI/.test(c));
+          const qi = hdr.findIndex(c => /UTILIZA|SOMA|QTD|QUANT|SALDO/.test(c));
+          if (qi < 0) continue;
+          let lastGiro = '';
+          const out = rows.slice(h + 1).map(r => {
+            const g = String(r[gi] || '').trim() || lastGiro; lastGiro = g;
+            return { giro: g.toUpperCase(), material: String(r[mi] || '').replace(/^[^A-Za-z0-9]+/, '').trim(), descricao: di >= 0 ? String(r[di] || '').trim() : '', qtd: excelNum(r[qi]) };
+          }).filter(x => x.material && !/^TOTAL/i.test(x.material) && !/^TOTAL/i.test(x.giro));
+          if (out.length) return out;
+        }
+      }
+      return null;
+    }
+    function giroColumn(header, fallback) {
+      const i = header.findIndex(h => /GIRO/i.test(String(h)));
+      return i >= 0 ? i : fallback;
+    }
+    // Soma o mesmo código em uma linha só (vários depósitos ou linhas repetidas viram um valor).
+    function sumByMaterial(list) {
+      const m = new Map();
+      list.forEach(x => {
+        const k = String(x.material).trim(); if (!k) return;
+        const cur = m.get(k);
+        if (!cur) { m.set(k, { ...x, material: k, qtd: Number(x.qtd) || 0 }); return; }
+        cur.qtd += Number(x.qtd) || 0;
+        if (!cur.descricao && x.descricao) cur.descricao = x.descricao;
+        if ((!cur.giro || cur.giro === 'NOVO') && x.giro) cur.giro = x.giro;
+        if (x.deposito && cur.deposito && !String(cur.deposito).split(' + ').includes(x.deposito)) cur.deposito += ' + ' + x.deposito;
+      });
+      return [...m.values()];
+    }
+    async function loadWorkbook(file, isNew = false) {
+      if (!CAN_EDIT) return;
+      try { await loadBuffer(await file.arrayBuffer(), file.name, isNew ? { posIso: histDateFromFile(file.name), posSource: 'arquivo' } : null); lastFile = file; }
+      catch (e) { status.textContent = 'Erro ao carregar: ' + e.message; }
+    }
+    // Lê a planilha (vinda do botão ou do app) e publica. pos = { posIso, posSource } para trocar a data da posição.
+    async function loadBuffer(buf, fileName, pos) {
+      if (!CAN_EDIT) return;
+      if (!window.XLSX) throw Error('Sem conexão com a biblioteca XLSX.');
+      {
+        status.textContent = 'Carregando ' + fileName + '…';
+        const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+        if (!wb.Sheets.MP || !wb.Sheets.CANUDOS) throw Error('O arquivo precisa das abas MP e CANUDOS.');
+        const raw = XLSX.utils.sheet_to_json(wb.Sheets.MP, { header: 1, defval: '' });
+        const gMP = giroColumn(raw[0] || [], 8);
+        const mp = raw.slice(1)
+          .filter(r => ['P601', 'P603'].includes(String(r[0]).trim()) && String(r[2]).trim())
+          .map(r => {
+            const d = dateAndMonth(r[9]);
+            return {
+              centro: String(r[0]).trim(), deposito: String(r[1]).trim(), material: String(r[2]).trim(),
+              descricao: String(r[3]).trim(), un: String(r[4]).trim().toUpperCase() || 'KG', kg: excelNum(r[5]),
+              segmento: String(r[6] || 'OUTROS').trim().toUpperCase(), cargas: excelNum(r[7]),
+              giro: String(r[gMP] || 'N/A').trim().toUpperCase(), dt: d.dt, mes: d.mes,
+              dias: r[10] === '' || r[10] === '-' || r[10] == null ? null : excelNum(r[10])
+            };
+          });
+        const rawC = XLSX.utils.sheet_to_json(wb.Sheets.CANUDOS, { header: 1, defval: '' });
+        const gC = giroColumn(rawC[0] || [], -1);
+        const canudos = rawC.slice(1)
+          .filter(r => String(r[1]).trim())
+          .map(r => ({
+            centro: String(r[0] || 'P603').trim(), material: String(r[1]).trim(), descricao: String(r[2]).trim(),
+            deposito: String(r[3]).trim(), un: String(r[4] || 'PEÇ').trim(), qtd: excelNum(r[5]), tipo: String(r[6] || 'HD').trim(),
+            giro: gC >= 0 ? String(r[gC] || '').trim().toUpperCase() : ''
+          }));
+        if (!mp.length) throw Error('Nenhum material P601/P603 encontrado na aba MP.');
+        const capacity = excelNum(raw.slice(1).find(r => excelNum(r[12]) > 0)?.[12]);
+        const giroRaw = findGiroTable(wb);
+        const canudosGiro = giroRaw ? sumByMaterial(giroRaw).filter(x => x.qtd > 0) : null;
+        const canudosSum = sumByMaterial(canudos).filter(x => x.qtd > 0);
+        DATA = { mp, canudos: canudosSum, cap: capacity || DATA.cap, canudosGiro: canudosGiro || [] };
+        currentFileName = fileName;
+        if (pos) setPositionDate(pos.posIso || '', pos.posSource, false);
+        renderDashboard();
+        status.textContent = '✓ ' + fileName + ' • ' + mp.length + ' matérias-primas • ' + canudosSum.length + ' canudos' + (canudosGiro ? ' • giro de ' + canudosGiro.length + ' canudos' : '');
+        markPending();
+      }
+    }
+    // Publicar para todos: só envia ao link compartilhado quando você clica no botão.
+    const pubBtn = document.getElementById('btn-publish'), pubState = document.getElementById('publish-state');
+    let lastPublishedAt = '';
+    function currentBody() { return { data: DATA, fileName: currentFileName, posDate: posInput.value || '', posSource: posSource || '' }; }
+    function renderPublishState() {
+      if (!DB) {
+        pubBtn.disabled = true;
+        pubState.className = 'publish-state';
+        pubState.textContent = window.claude ? 'Conectando ao link compartilhado…' : 'Abra o painel pelo link do Claude para publicar.';
+        return;
+      }
+      const pending = JSON.stringify(currentBody()) !== lastPublished;
+      pubBtn.disabled = !pending;
+      pubBtn.textContent = pending ? '📢 Publicar para todos' : '✓ Publicado';
+      pubState.className = 'publish-state' + (pending ? ' pending' : '');
+      pubState.textContent = pending ? '⚠ Há alterações que ainda não estão no link compartilhado.'
+        : 'Todos veem esta versão' + (lastPublishedAt ? ' • publicada em ' + new Date(lastPublishedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '') + '.';
+    }
+    function markPending() { renderPublishState(); }
+    async function publishCurrent() {
+      if (!DB || !CAN_EDIT) return false;
+      const body = currentBody();
+      if (!posInput.value && !await askConfirm('A Data da posição está vazia. Publicar mesmo assim?', 'Publicar')) return false;
+      pubBtn.disabled = true; pubBtn.textContent = 'Publicando…';
+      try {
+        const at = new Date().toISOString();
+        await DB.doc('painel/atual').set({ ...body, updatedAt: at });
+        lastPublished = JSON.stringify(body); lastPublishedAt = at;
+        toast('Publicado! Quem tem o link já vê a atualização.');
+        return true;
+      } catch (e) {
+        toast('Não foi possível publicar: ' + (e.message || e.code));
+        return false;
+      } finally { renderPublishState(); }
+    }
+    pubBtn.addEventListener('click', publishCurrent);
+    renderPublishState();
+    document.getElementById('xlsx-file').addEventListener('change', e => {
+      const f = e.target.files[0]; if (f) loadWorkbook(f, true);
+      e.target.value = '';
+    });
+    document.getElementById('btn-update').addEventListener('click', () => {
+      if (lastFile) loadWorkbook(lastFile);
+      else { renderDashboard(); status.textContent = 'Dados atualizados na tela'; }
+    });
+    setInterval(() => {
+      if (CAN_EDIT && document.getElementById('auto-update').checked) { if (lastFile) loadWorkbook(lastFile); else renderDashboard(); }
+    }, 300000);
+
+    // ===== HISTÓRICO (mesmo armazenamento da versão anterior: os registros salvos continuam valendo) =====
+    const HIST_KEY = 'p603-inventario-historico-v1';
+    const hfmt = n => Number(n || 0).toLocaleString('pt-BR', {maximumFractionDigits:2});
+    const safeH = escapeHTML;
+    function readHist(){try{const x=JSON.parse(localStorage.getItem(HIST_KEY)||'[]');return Array.isArray(x)?x:[]}catch(e){return []}}
+    let HIST=readHist();
+    if(!HIST.length&&Array.isArray(EMBED_HIST)&&EMBED_HIST.length)HIST=EMBED_HIST.map(x=>JSON.parse(JSON.stringify(x)));
+    function storeHist(){try{localStorage.setItem(HIST_KEY,JSON.stringify(HIST));return true}catch(e){toast('Não foi possível salvar neste navegador. Exporte o histórico ou libere espaço de armazenamento.');return false}}
+    function histIdentity(x){return [x.centro,x.material,x.un].join('|')}
+    function histNow(){const d=new Date(),offset=-d.getTimezoneOffset(),sign=offset>=0?'+':'-',part=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+part(d.getMonth()+1)+'-'+part(d.getDate())+'T'+part(d.getHours())+':'+part(d.getMinutes())+':'+part(d.getSeconds())+sign+part(Math.floor(Math.abs(offset)/60))+':'+part(Math.abs(offset)%60)}
+    function histDateFromFile(name){
+      const filename=String(name||'');let y,m,d;
+      let p=filename.match(/(?:^|[^0-9])((?:19|20)\d{2})[-_. ](0?[1-9]|1[0-2])[-_. ](0?[1-9]|[12]\d|3[01])(?=[^0-9]|$)/);
+      if(p){y=+p[1];m=+p[2];d=+p[3]}
+      else{p=filename.match(/(?:^|[^0-9])(0?[1-9]|[12]\d|3[01])[-_. ](0?[1-9]|1[0-2])[-_. ]((?:19|20)\d{2})(?=[^0-9]|$)/);if(p){d=+p[1];m=+p[2];y=+p[3]}}
+      if(!p)return '';
+      const date=new Date(y,m-1,d);if(date.getFullYear()!==y||date.getMonth()!==m-1||date.getDate()!==d)return '';
+      return [y,String(m).padStart(2,'0'),String(d).padStart(2,'0')].join('-');
+    }
+    function histDate(h){return h.docDate||histDateFromFile(h.source)||''}
+    function histPosition(){
+      const mp=DATA.mp.filter(x=>x.centro==='P603'&&Number(x.kg)>0).map(x=>({centro:x.centro,material:String(x.material),descricao:String(x.descricao),un:String(x.un),kg:Number(x.kg),cargas:Number(x.cargas)||0}));
+      const source=lastFile?lastFile.name:currentFileName;
+      const docDate=posInput.value||histDateFromFile(source);
+      return {id:typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),at:histNow(),docDate,dateOrigin:posInput.value?(posSource||'manual'):'arquivo',source:source||'Dados embutidos',mp};
+    }
+    function histSum(row){return {kg:row.mp.reduce((a,x)=>a+Number(x.kg||0),0),cargas:row.mp.reduce((a,x)=>a+Number(x.cargas||0),0)}}
+    function histMonths(){const g={};HIST.filter(h=>histDate(h)).slice().sort((a,b)=>histDate(a).localeCompare(histDate(b))||a.at.localeCompare(b.at)).forEach(h=>(g[histDate(h).slice(0,7)]??=[]).push(h));return g}
+    function histLocalDate(x){return new Date(x).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}
+    function histDay(h){const d=histDate(h);return d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'sem data válida'}
+    function histBounds(rows,m){const lastDay=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();return {start:rows.filter(h=>histDate(h)===m+'-01').at(-1),end:rows.filter(h=>histDate(h)===m+'-'+String(lastDay).padStart(2,'0')).at(-1),lastDay}}
+    function historyRender(){
+      const empty=HIST.length===0;
+      document.getElementById('history-empty').hidden=!empty;
+      document.getElementById('history-content').hidden=empty;
+      document.getElementById('clear-history').disabled=empty;
+      const incomplete=HIST.filter(h=>!histDate(h)).length;
+      const et=document.getElementById('history-empty-text');if(et&&!CAN_EDIT)et.textContent='A equipe de Logística ainda não registrou posições no histórico.';
+      document.getElementById('history-status').textContent=empty?'Nenhum registro salvo.':HIST.length+' registros salvos'+(incomplete?'; '+incomplete+' sem data no nome do documento (não entram nos meses).':'.');
+      if(empty)return;
+      const ms=histMonths(),keys=Object.keys(ms).sort(),years=[...new Set(keys.map(k=>k.slice(0,4)))].sort();
+      const yr=document.getElementById('history-year'),ym=document.getElementById('history-month');let oldYr=yr.value,oldM=ym.value;
+      yr.innerHTML='<option value="">Todos os anos</option>'+years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');yr.value=years.includes(oldYr)?oldYr:'';
+      const months=keys.filter(m=>!yr.value||m.startsWith(yr.value));
+      ym.innerHTML='<option value="">Todos os meses</option>'+months.map(m=>'<option value="'+m+'">'+m.slice(5)+'/'+m.slice(0,4)+'</option>').join('');ym.value=months.includes(oldM)?oldM:'';
+      const selected=ym.value?[ym.value]:months;
+      const visible=HIST.filter(h=>!yr.value||histDate(h).startsWith(yr.value)).filter(h=>!ym.value||histDate(h).slice(0,7)===ym.value).sort((a,b)=>histDate(a).localeCompare(histDate(b))||a.at.localeCompare(b.at));
+      let rows=selected.map(m=>({m,items:ms[m],...histBounds(ms[m],m)}));
+      const complete=rows.filter(r=>r.start&&r.end),first=complete[0]?.start,last=complete.at(-1)?.end;
+      const a=first?histSum(first):null,b=last?histSum(last):null,delta=a&&b?b.kg-a.kg:null,rate=a&&b&&a.kg?delta/a.kg*100:null;
+      document.getElementById('history-kpis').innerHTML=[['Registros',visible.length],['Meses completos',complete.length],['TON início (dia 1)',a?hfmt(a.kg/1000):'—'],['TON fim (último dia)',b?hfmt(b.kg/1000):'—'],['Cargas início → fim',a&&b?hfmt(a.cargas)+' → '+hfmt(b.cargas):'—'],['Variação %',rate===null?'—':(rate>0?'+':'')+hfmt(rate)+'%']].map(([k,v])=>'<div class="kpi-card"><small>'+safeH(k)+'</small><div class="value num">'+safeH(v)+'</div></div>').join('');
+      const reduced=new Map();for(const {items} of rows){for(let i=1;i<items.length;i++){
+        const oldQty=new Map(),newQty=new Map();items[i-1].mp.forEach(x=>{let k=histIdentity(x);oldQty.set(k,(oldQty.get(k)||0)+Number(x.kg));if(!reduced.has(k))reduced.set(k,{code:x.material,desc:x.descricao,kg:0})});
+        items[i].mp.forEach(x=>{let k=histIdentity(x);newQty.set(k,(newQty.get(k)||0)+Number(x.kg))});
+        oldQty.forEach((v,k)=>reduced.get(k).kg+=Math.max(0,v-(newQty.get(k)||0)));
+      }}
+      const rank=[...reduced.values()].filter(x=>x.kg>0).sort((x,y)=>y.kg-x.kg);
+      document.getElementById('history-ranking').innerHTML=rank.length?rank.map(x=>'<tr><td>'+safeH(x.code)+'</td><td>'+safeH(x.desc)+'</td><td class="text-right num">'+hfmt(x.kg)+'</td></tr>').join(''):'<tr><td colspan="3" class="muted">Ainda não há duas posições datadas do mesmo mês com redução de saldo.</td></tr>';
+      const max=Math.max(1,...complete.map(r=>histSum(r.end).kg));
+      document.getElementById('history-chart').innerHTML=rows.length?rows.map(r=>{if(!r.end)return '<div class="hist-col"><small>—</small><div class="hist-bar" style="height:2px;background:#ccd5df"></div><b>'+r.m.slice(5)+'/'+r.m.slice(2,4)+'</b><small>Falta arquivo dia '+r.lastDay+'</small></div>';const v=histSum(r.end);return '<div class="hist-col" title="'+safeH(r.end.source)+'"><small>'+hfmt(v.kg/1000)+' t</small><div class="hist-bar" style="height:'+Math.max(2,Math.round(v.kg/max*145))+'px"></div><b>'+r.m.slice(5)+'/'+r.m.slice(2,4)+'</b><small>'+hfmt(v.cargas)+' cargas</small><small>dia '+r.lastDay+'</small></div>'}).join(''):'<p class="muted">Registre arquivos com data no nome para visualizar o fechamento mensal.</p>';
+      document.getElementById('history-months').innerHTML=rows.length?rows.map(r=>{const x=r.start?histSum(r.start):null,y=r.end?histSum(r.end):null,d=x&&y?y.kg-x.kg:null,p=d!==null&&x.kg?d/x.kg*100:null,cl=d>0?'delta-pos':'delta-neg';return '<tr><td>'+r.m.slice(5)+'/'+r.m.slice(0,4)+'</td><td>'+r.items.length+'</td><td>'+(r.start?'Dia 01 — '+safeH(r.start.source):'Ausente (dia 01)')+'</td><td>'+(r.end?'Dia '+r.lastDay+' — '+safeH(r.end.source):'Ausente (dia '+r.lastDay+')')+'</td><td class="text-right num">'+(x?hfmt(x.kg/1000)+' t / '+hfmt(x.cargas):'—')+'</td><td class="text-right num">'+(y?hfmt(y.kg/1000)+' t / '+hfmt(y.cargas):'—')+'</td><td class="text-right num '+cl+'">'+(d===null?'—':(d>0?'+':'')+hfmt(d/1000))+'</td><td class="text-right num '+cl+'">'+(p===null?'—':(p>0?'+':'')+hfmt(p)+'%')+'</td><td>'+(d===null?'Aguardando extremos do mês':d>0?'Aumentou':d<0?'Reduziu':'Estável')+'</td></tr>'}).join(''):'<tr><td colspan="9" class="muted">Sem documentos com data válida no nome.</td></tr>';
+      document.getElementById('history-records').innerHTML=visible.length?visible.slice().reverse().map(x=>{const z=histSum(x);return '<tr><td>'+histDay(x)+'</td><td title="Registrado em '+safeH(histLocalDate(x.at))+'">'+safeH(x.source||'Sem origem')+(x.dateOrigin==='manual'?' <span class="badge" style="background:#e0f2fe;color:#0369a1">data manual</span>':'')+'</td><td>P603 / Mogno</td><td class="text-right num">'+hfmt(z.kg/1000)+'</td><td class="text-right num">'+hfmt(z.cargas)+'</td><td class="text-right num">'+x.mp.length+'</td><td><button type="button" class="btn btn-danger" style="padding:3px 8px;font-size:11px" data-hist-delete="'+safeH(x.id)+'">Excluir</button></td></tr>'}).join(''):'<tr><td colspan="7" class="muted">Nenhum registro neste filtro.</td></tr>';
+    }
+    function safeHistoryRender(){try{historyRender()}catch(e){document.getElementById('history-status').textContent='Não foi possível carregar os registros neste navegador: '+e.message;console.warn('Histórico',e)}}
+    // Gravação do histórico: no link publicado vai para o banco compartilhado; no arquivo local, para este navegador.
+    async function persistAdd(recs){
+      if(DB){for(const r of recs){await DB.doc('historico/'+r.id).set(r)}return true}
+      return storeHist();
+    }
+    async function persistDelete(ids){
+      if(DB){for(const id of ids){await DB.doc('historico/'+id).delete()}return true}
+      return storeHist();
+    }
+    async function saveHistory(){
+      if(!CAN_EDIT)return;
+      const pos=histPosition();
+      if(!pos.mp.length){toast('Sem estoque P603/Mogno válido para registrar.');return}
+      if(!pos.docDate){toast('Informe a DATA DA POSIÇÃO no topo do painel antes de registrar.');posInput.focus();return}
+      if(HIST.some(h=>histDate(h)===pos.docDate)&&!await askConfirm('Já existe um registro com a data '+pos.docDate.split('-').reverse().join('/')+'. Registrar outro mesmo assim?','Registrar'))return;
+      HIST.push(pos);
+      try{if(!await persistAdd([pos]))HIST.pop();else toast('Posição de '+pos.docDate.split('-').reverse().join('/')+' registrada.')}
+      catch(e){HIST.pop();toast('Não foi possível registrar: '+(e.message||e.code))}
+      safeHistoryRender();
+    }
+    document.getElementById('save-history').addEventListener('click',saveHistory);
+    document.getElementById('save-history-empty').addEventListener('click',saveHistory);
+    document.getElementById('history-month').addEventListener('change',safeHistoryRender);
+    document.getElementById('history-year').addEventListener('change',safeHistoryRender);
+    document.getElementById('history-records').addEventListener('click',async e=>{
+      const id=e.target.getAttribute('data-hist-delete');if(!id||!CAN_EDIT)return;
+      if(!await askConfirm('Excluir este registro do histórico?','Excluir',true))return;
+      const old=HIST;HIST=HIST.filter(x=>x.id!==id);
+      try{if(!await persistDelete([id]))HIST=old}catch(err){HIST=old;toast('Não foi possível excluir: '+(err.message||err.code))}
+      safeHistoryRender();
+    });
+    document.getElementById('clear-history').addEventListener('click',async()=>{
+      if(!CAN_EDIT||!HIST.length)return;
+      if(!await askConfirm('Apagar TODOS os '+HIST.length+' registros do histórico? Essa ação não pode ser desfeita.','Apagar tudo',true))return;
+      const old=HIST,ids=HIST.map(x=>x.id);HIST=[];
+      try{if(!await persistDelete(ids))HIST=old}catch(err){HIST=old;toast('Não foi possível apagar: '+(err.message||err.code))}
+      safeHistoryRender();
+    });
+    document.getElementById('export-history').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({format:'p603-history-v1',records:HIST},null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='historico-inventario-p603-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)});
+    document.getElementById('import-history').addEventListener('change',async e=>{try{let data=JSON.parse(await e.target.files[0].text());if(data.format!=='p603-history-v1'||!Array.isArray(data.records)||!data.records.every(x=>typeof x.id==='string'&&typeof x.at==='string'&&!isNaN(Date.parse(x.at))&&Array.isArray(x.mp)&&x.mp.every(y=>y.centro==='P603'&&Number.isFinite(Number(y.kg))&&Number.isFinite(Number(y.cargas)))))throw Error('Arquivo incompatível.');if(!await askConfirm('Importar '+data.records.length+' posições? Registros repetidos entram só uma vez.','Importar'))return;const old=HIST;const m=new Map(HIST.map(x=>[x.id,x]));const fresh=data.records.filter(x=>!m.has(x.id));fresh.forEach(x=>m.set(x.id,x));HIST=[...m.values()];if(!await persistAdd(fresh))HIST=old;safeHistoryRender()}catch(err){toast('Não foi possível importar: '+err.message)}finally{e.target.value=''}});
+
+    function applyMode(){
+      document.body.classList.toggle('view-only',!CAN_EDIT);
+      document.body.classList.toggle('db-mode',!!DB);
+      posInput.disabled=!CAN_EDIT;
+      renderPositionDate();
+    }
+
+    renderDashboard();
+    safeHistoryRender();
+
+    let dbReadyDone; const dbReady = new Promise(r => dbReadyDone = r);
+    // ===== Painel publicado: dados compartilhados + modo somente visualização =====
+    (async () => { try {
+      if (!window.claude || typeof window.claude.use !== 'function') return; // arquivo aberto no computador
+      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+      let canEdit = false;
+      try { canEdit = !!(user && ((await user.isOwner()) || (await user.canEdit()))); } catch (e) {}
+      CAN_EDIT = canEdit; DB = db || null;
+      applyMode();
+      renderPublishState();
+      if (!DB) {
+        // Sem acesso aos dados ao vivo (por exemplo, link aberto sem estar logado no Claude): mostra a última versão gravada na página.
+        const when = EMBED_POS && EMBED_POS.updatedAt ? new Date(EMBED_POS.updatedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+        const vb = document.querySelector('.view-badge');
+        if (vb) vb.textContent = '👁 Somente visualização' + (when ? ' • versão de ' + when : '') + ' — entre na sua conta Claude para ver as atualizações mais recentes';
+        status.textContent = 'Visualizando a última versão publicada';
+        return;
+      }
+
+      // Posição atual: quem visualiza recebe as atualizações automaticamente.
+      const loading = setTimeout(() => toast('Ainda carregando os dados mais recentes…'), 10000);
+      DB.doc('painel/atual').onSnapshot(snap => {
+        if (!snap.metadata.fromCache) clearTimeout(loading);
+        if (!snap.exists) return;
+        const d = snap.data();
+        if (!d || !d.data || !Array.isArray(d.data.mp)) return;
+        DATA = JSON.parse(JSON.stringify(d.data));
+        currentFileName = d.fileName || '';
+        posInput.value = d.posDate || ''; posSource = d.posSource || '';
+        lastPublished = JSON.stringify({ data: d.data, fileName: d.fileName || '', posDate: d.posDate || '', posSource: d.posSource || '' });
+        lastPublishedAt = d.updatedAt || '';
+        renderPositionDate();
+        renderDashboard();
+        const when = d.updatedAt ? new Date(d.updatedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+        status.textContent = (currentFileName ? currentFileName + ' • ' : '') + (when ? 'atualizado em ' + when : 'dados publicados');
+        const vb = document.querySelector('.view-badge');
+        if (vb) vb.textContent = '👁 Somente visualização' + (when ? ' • atualizado em ' + when : '');
+        renderPublishState();
+      }, () => clearTimeout(loading));
+
+      // Histórico compartilhado; na primeira abertura, quem edita envia o histórico que já estava no navegador.
+      let migrated = false;
+      const localHist = readHist();
+      DB.collection('historico').onSnapshot(async qs => {
+        HIST = qs.docs.map(d => JSON.parse(JSON.stringify(d.data()))).filter(x => x && x.id && Array.isArray(x.mp));
+        safeHistoryRender();
+        if (!migrated && CAN_EDIT && !qs.metadata.fromCache) {
+          migrated = true;
+          const ids = new Set(HIST.map(x => x.id));
+          const missing = localHist.filter(x => x && typeof x.id === 'string' && !ids.has(x.id));
+          if (missing.length) {
+            try { await persistAdd(missing); toast(missing.length + ' registro(s) do histórico deste navegador foram enviados para o link compartilhado.'); }
+            catch (e) { toast('Não foi possível enviar o histórico local: ' + (e.message || e.code)); }
+          }
+        }
+      }, () => {});
+    } finally { dbReadyDone(); } })();
+
+    // ===== App no Windows: lê a MOGNO_P603 direto da pasta e publica sozinho =====
+    const AUTO_APP = false; // liga quando o painel deixar de ser público (acesso a arquivos)
+    (async () => {
+      if (!AUTO_APP || !window.claude || typeof window.claude.use !== 'function') return;
+      const desktop = await window.claude.use('desktop');
+      await dbReady;
+      if (!CAN_EDIT) return;
+      if (!desktop?.fs) {
+        let st = 'unavailable';
+        try { st = await desktop?.install?.state?.() || 'unavailable'; } catch (e) {}
+        if (st === 'available' || (st === 'installed' && desktop.install.open)) {
+          const box = document.getElementById('install-box'), btn = document.getElementById('install-app');
+          box.hidden = false;
+          if (st === 'installed') btn.textContent = 'Abrir o app';
+          btn.addEventListener('click', async () => {
+            try {
+              const r = st === 'installed' ? await desktop.install.open() : await desktop.install.request();
+              if (r === 'installed') { st = 'installed'; btn.textContent = desktop.install.open ? 'Abrir o app' : 'App instalado'; }
+            } catch (e) { toast('Não foi possível instalar: ' + e.message); }
+          });
+        }
+        return;
+      }
+      // Ícone do app
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+        g.fillStyle = '#148b46'; g.beginPath(); g.roundRect(8, 8, 240, 240, 48); g.fill();
+        g.fillStyle = '#fff'; g.font = 'bold 74px Segoe UI, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P603', 128, 112);
+        g.font = 'bold 34px Segoe UI, Arial'; g.fillText('INVENTÁRIO', 128, 180);
+        desktop.app.dock.setIcon(c.toDataURL('image/png')).catch(() => {});
+      } catch (e) {}
+
+      const PATH_KEY = 'p603-auto-caminho';
+      const DEFAULT_PATH = 'V:\\IND\\LOG\\VALFILM AM\\MOGNO - RECEBIMENTO E EXPEDIÇÃO\\MOGNO\\MOGNO_P603.xlsx';
+      const box = document.getElementById('auto-box'), inp = document.getElementById('auto-path');
+      const btnStart = document.getElementById('auto-start'), btnNow = document.getElementById('auto-now'), state = document.getElementById('auto-state');
+      box.hidden = false;
+      let saved = ''; try { saved = localStorage.getItem(PATH_KEY) || ''; } catch (e) {}
+      inp.value = saved || DEFAULT_PATH;
+      let lastMtime = 0, timer = null, busy = false;
+      const sep = (await desktop.os.platform().catch(() => 'win32')) === 'win32' ? '\\' : '/';
+      const setState = (t, err) => { state.textContent = t; state.classList.toggle('err', !!err); };
+      const isoFromMs = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
+      // Aceita o caminho do arquivo ou de uma pasta (pega o MOGNO_P603*.xlsx salvo por último).
+      async function resolveFile(p) {
+        const st = await desktop.fs.stat(p);
+        if (!st.isDirectory) return { path: p, mtime: st.mtimeMs };
+        const dir = p.replace(/[\\/]+$/, '');
+        const list = (await desktop.fs.readdir(dir)).filter(e => e.isFile && /^MOGNO_P603.*\.xlsx$/i.test(e.name) && !e.name.startsWith('~$'));
+        if (!list.length) throw Error('ENOENT: nenhuma MOGNO_P603*.xlsx na pasta');
+        let best = null;
+        for (const e of list) { const full = dir + sep + e.name; const s = await desktop.fs.stat(full); if (!best || s.mtimeMs > best.mtime) best = { path: full, mtime: s.mtimeMs }; }
+        return best;
+      }
+      async function check(force) {
+        if (busy) return; busy = true;
+        try {
+          const f = await resolveFile(inp.value.trim());
+          if (!force && f.mtime === lastMtime) { setState('✓ Conectado • sem alteração desde ' + new Date(lastMtime).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })); return; }
+          const bytes = await desktop.fs.readFile(f.path);
+          const name = f.path.split(/[\\/]/).pop();
+          await loadBuffer(bytes, name, { posIso: isoFromMs(f.mtime), posSource: 'salvamento' });
+          lastMtime = f.mtime;
+          setState('✓ Atualizado sozinho • planilha salva em ' + new Date(f.mtime).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }));
+        } catch (e) {
+          const m = String(e.message || e);
+          setState(m.startsWith('ENOENT') ? '⚠ Planilha não encontrada. Confira o caminho (a unidade V: precisa estar conectada).'
+            : m.startsWith('EPERM') ? '⚠ Sem permissão para ler arquivos. Clique em Ativar e permita o acesso.'
+            : '⚠ ' + m, true);
+          if (m.startsWith('EPERM')) { stop(); }
+        } finally { busy = false; }
+      }
+      function start() {
+        try { localStorage.setItem(PATH_KEY, inp.value.trim()); } catch (e) {}
+        btnStart.textContent = 'Salvar caminho'; btnNow.hidden = false;
+        if (!timer) timer = setInterval(() => check(false), 60000);
+        check(true);
+      }
+      function stop() { clearInterval(timer); timer = null; btnStart.textContent = 'Ativar'; btnNow.hidden = true; }
+      btnStart.addEventListener('click', async () => {
+        try {
+          let p = await desktop.permissions.state('full-access');
+          if (p === 'prompt') p = (await desktop.permissions.request(['full-access']))['full-access'];
+          if (p === 'denied') { setState('⚠ Acesso negado. Libere em Permissões do app.', true); try { await desktop.permissions.manage(); } catch (e) {} return; }
+          if (p !== 'granted') { setState('⚠ Acesso a arquivos indisponível agora. Tente de novo em instantes.', true); return; }
+          start();
+        } catch (e) { setState('⚠ ' + (e.message || e), true); }
+      });
+      btnNow.addEventListener('click', () => check(true));
+      document.getElementById('auto-update').closest('label').hidden = true;
+      try {
+        if ((await desktop.permissions.state('full-access')) === 'granted' && saved) start();
+        else setState('Confira o caminho da MOGNO_P603 e clique em Ativar.');
+      } catch (e) { setState('Confira o caminho da MOGNO_P603 e clique em Ativar.'); }
+    })();
+  </script>
+</body>
+</html>
